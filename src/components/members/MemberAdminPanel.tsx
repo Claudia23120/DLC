@@ -1,5 +1,6 @@
 import { grantBadgeAction, revokeBadgeAction } from "@/app/(app)/colla/badge-actions";
 import { saveAdminFields, saveQuotaPayments } from "@/app/(app)/membres/[id]/actions";
+import { AdminSetPasswordForm } from "./AdminSetPasswordForm";
 import { t } from "@/i18n/t";
 import type { BoardPosition } from "@/types/database";
 import type { MemberRow } from "@/lib/data/members";
@@ -30,6 +31,8 @@ export function MemberAdminPanel({
   const id = member.id;
   return (
     <>
+      <AdminSetPasswordForm memberId={id} />
+
       {manualBadges.length > 0 ? (
         <div>
           <h3 style={{ fontSize: 20, marginBottom: 10 }}>{t.member.assignBadges}</h3>

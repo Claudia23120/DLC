@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/supabase/admin";
 import { getAdminContext } from "@/lib/auth/session";
+import { t } from "@/i18n/t";
 import type { BoardPosition, MemberStatus } from "@/types/database";
 
 const MEMBER_STATUSES: MemberStatus[] = ["active", "active_without_quota", "inactive"];
@@ -84,4 +85,33 @@ export async function saveQuotaPayments(memberId: string, fd: FormData): Promise
   );
   if (error) console.error("saveQuotaPayments", error);
   revalidatePath(`/membres/${memberId}`);
+}
+
+export interface SetPasswordState {
+  error?: string;
+  ok?: boolean;
+}
+
+const MIN_PASSWORD_LENGTH = 8;
+
+/** Admin: set a new password for a member (e.g. they're locked out and can't use the reset email). */
+export async function adminSetMemberPassword(
+  memberId: string,
+  _prev: SetPasswordState,
+  fd: FormData,
+): Promise<SetPasswordState> {
+  if (!(await getAdminContext())) return { error: t.auth.genericError };
+
+  const password = String(fd.get("password") ?? "");
+  const confirm = String(fd.get("confirm") ?? "");
+  if (password.length < MIN_PASSWORD_LENGTH) return { error: t.member.passwordTooShort(MIN_PASSWORD_LENGTH) };
+  if (password !== confirm) return { error: t.auth.passwordMismatch };
+
+  const admin = createServiceRoleClient();
+  const { error } = await admin.auth.admin.updateUserById(memberId, { password });
+  if (error) {
+    console.error("adminSetMemberPassword", error);
+    return { error: t.auth.genericError };
+  }
+  return { ok: true };
 }
