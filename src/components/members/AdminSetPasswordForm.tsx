@@ -17,7 +17,6 @@ export function AdminSetPasswordForm({ memberId }: { memberId: string }) {
         <p style={{ margin: 0, fontSize: 13, opacity: 0.7 }}>{t.member.setPasswordHint}</p>
         <input className="input" type="password" name="password" placeholder={t.auth.newPassword} autoComplete="new-password" style={{ height: 48 }} />
         <input className="input" type="password" name="confirm" placeholder={t.auth.confirmPassword} autoComplete="new-password" style={{ height: 48 }} />
-        {state.ok ? <p style={{ margin: 0, fontSize: 13, color: "var(--color-sage-800)" }}>{t.member.passwordSet}</p> : null}
         {state.error ? <p style={{ margin: 0, fontSize: 13, color: "var(--color-accent-500)" }} role="alert">{state.error}</p> : null}
         <button type="submit" className="btn btn-primary" disabled={pending} style={{ height: 48 }}>
           {pending ? t.common.loading : t.member.setPasswordButton}

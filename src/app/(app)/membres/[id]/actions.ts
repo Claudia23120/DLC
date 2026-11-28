@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/supabase/admin";
 import { getAdminContext } from "@/lib/auth/session";
@@ -16,6 +17,11 @@ const BOARD_POSITIONS: BoardPosition[] = [
   "cap_de_foc",
   "cap_de_tabals",
 ];
+
+/** Member page with the "information updated" notice switched on. */
+function updatedHref(memberId: string): string {
+  return `/membres/${memberId}?actualitzat=1`;
+}
 
 /** Set a member's join date. Allowed for the member themselves and for admins. */
 export async function saveJoinedDate(memberId: string, fd: FormData): Promise<void> {
@@ -38,6 +44,7 @@ export async function saveJoinedDate(memberId: string, fd: FormData): Promise<vo
     .eq("id", memberId);
   if (error) console.error("saveJoinedDate", error);
   revalidatePath(`/membres/${memberId}`);
+  if (!error) redirect(updatedHref(memberId));
 }
 
 /** Admin: status, board position, CRE/RGCRE and quota flags. */
@@ -66,6 +73,7 @@ export async function saveAdminFields(memberId: string, fd: FormData): Promise<v
   revalidatePath(`/membres/${memberId}`);
   revalidatePath("/colla");
   revalidatePath("/junta");
+  if (!error) redirect(updatedHref(memberId));
 }
 
 /** Admin: save the paid/unpaid state of each listed quota year. */
@@ -85,6 +93,7 @@ export async function saveQuotaPayments(memberId: string, fd: FormData): Promise
   );
   if (error) console.error("saveQuotaPayments", error);
   revalidatePath(`/membres/${memberId}`);
+  if (!error) redirect(updatedHref(memberId));
 }
 
 export interface SetPasswordState {
@@ -113,5 +122,5 @@ export async function adminSetMemberPassword(
     console.error("adminSetMemberPassword", error);
     return { error: t.auth.genericError };
   }
-  return { ok: true };
+  redirect(updatedHref(memberId));
 }

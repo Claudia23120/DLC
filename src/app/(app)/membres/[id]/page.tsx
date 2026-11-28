@@ -9,6 +9,7 @@ import { BadgeGrid } from "@/components/members/BadgeGrid";
 import { BoloStatsSection } from "@/components/members/BoloStatsSection";
 import { FactCard, FactRow, FactTable } from "@/components/members/FactTable";
 import { MemberAdminPanel } from "@/components/members/MemberAdminPanel";
+import { UpdatedNotice } from "@/components/members/UpdatedNotice";
 import { requireProfile } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/supabase/admin";
@@ -21,6 +22,7 @@ import { t } from "@/i18n/t";
 
 interface PageProps {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ actualitzat?: string }>;
 }
 
 const LINK_STYLE = { color: "var(--color-accent-700)", textDecoration: "none" } as const;
@@ -35,8 +37,9 @@ function sizeText(ownSuit: unknown, size: unknown): string {
   return typeof size === "string" && size.length ? size : "—";
 }
 
-export default async function MemberPage({ params }: PageProps) {
+export default async function MemberPage({ params, searchParams }: PageProps) {
   const { id } = await params;
+  const { actualitzat } = await searchParams;
   const viewer = await requireProfile();
   const supabase = await createClient();
   const isAdmin = viewer.is_admin;
@@ -89,6 +92,7 @@ export default async function MemberPage({ params }: PageProps) {
   return (
     <>
       <PageHeader kicker={t.nav.colla} title={t.member.title} showBack userName={viewer.full_name} />
+      {actualitzat === "1" && (isAdmin || viewer.id === id) ? <UpdatedNotice /> : null}
       <PageContainer>
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
