@@ -36,17 +36,29 @@ export default async function BoloDetailPage({ params }: PageProps) {
   // Meetings / polls have their own detail routes.
   if (event.kind !== "bolo") redirect(eventDetailHref(event.id, event.kind));
 
-  const [signups, comments, mine, { count: memberCount }, allMembers, eventOptions, myOptionResponses] = await Promise.all([
+  const [signups, comments, mine, { data: activeMembers }, allMembers, eventOptions, myOptionResponses] = await Promise.all([
     getBoloSignups(supabase, id),
     getComments(supabase, id),
     getMyBoloResponse(supabase, id, profile.id),
-    supabase.from("profiles").select("id", { count: "exact", head: true }).in("member_status", ["active", "active_without_quota"]),
+    supabase.from("profiles").select("id, full_name, nickname").in("member_status", ["active", "active_without_quota"]).order("full_name"),
     profile.is_admin ? listMembers(supabase) : Promise.resolve([]),
     getEventOptions(supabase, id),
     getMyOptionResponses(supabase, id, profile.id),
   ]);
 
-  const totalMembers = memberCount ?? 0;
+  const totalMembers = activeMembers?.length ?? 0;
+  // Active members who haven't answered yet.
+  const respondedIds = new Set(signups.map((s) => s.member_id));
+  const noResponseNames = (activeMembers ?? [])
+    .filter((m) => !respondedIds.has(m.id))
+    .map((m) => (m.nickname ? `${m.full_name} «${m.nickname}»` : m.full_name));
+  const noResponseCell: SummaryCell = {
+    label: t.responses.noResponse,
+    value: String(noResponseNames.length),
+    bg: "var(--color-surface)",
+    color: "var(--color-muted-text)",
+    names: noResponseNames,
+  };
 
   // Admin summary counts by response.
   const by = (r: string) => signups.filter((s) => s.response === r).length;
@@ -59,13 +71,13 @@ export default async function BoloDetailPage({ params }: PageProps) {
         { label: t.responses.tabaler,   value: String(by("tabaler")),   bg: RESPONSE_META.tabaler.bg,   color: RESPONSE_META.tabaler.color },
         { label: t.responses.supporter, value: String(by("supporter")), bg: RESPONSE_META.supporter.bg, color: RESPONSE_META.supporter.color },
         { label: t.responses.no,        value: String(by("no")),        bg: RESPONSE_META.no.bg,        color: RESPONSE_META.no.color },
-        { label: t.responses.noResponse, value: String(Math.max(0, totalMembers - signups.length)), bg: "var(--color-surface)", color: "var(--color-muted-text)" },
+        noResponseCell,
         ...(event.ask_cars ? [carsCell] : []),
       ]
     : [
         { label: t.responses.si,  value: String(by("si")),  bg: RESPONSE_META.si.bg,  color: RESPONSE_META.si.color },
         { label: t.responses.no,  value: String(by("no")),  bg: RESPONSE_META.no.bg,  color: RESPONSE_META.no.color },
-        { label: t.responses.noResponse, value: String(Math.max(0, totalMembers - signups.length)), bg: "var(--color-surface)", color: "var(--color-muted-text)" },
+        noResponseCell,
         ...(event.ask_cars ? [carsCell] : []),
       ];
 

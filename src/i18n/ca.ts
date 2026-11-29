@@ -98,6 +98,7 @@ export const ca = {
   },
 
   boloDetail: {
+    everyoneResponded: "Tothom ha respost ✓",
     organizedBy: "Organitza",
     meetingPoint: "Lloc de trobada",
     summary: "Resum del bolo",
