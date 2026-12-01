@@ -145,7 +145,12 @@ export default async function MemberPage({ params, searchParams }: PageProps) {
           <div>
             <h3 style={{ fontSize: 20, marginBottom: 10 }}>{t.member.joinedDate}</h3>
             {canEditJoinedDate ? (
-              <form action={saveJoinedDate.bind(null, id)} style={{ display: "flex", gap: 8 }}>
+              <form
+                action={saveJoinedDate.bind(null, id)}
+                // React resets uncontrolled inputs after a form action; remounting on the saved value keeps the new date.
+                key={member.joined_date?.slice(0, 10) ?? "none"}
+                style={{ display: "flex", gap: 8 }}
+              >
                 <input
                   type="date"
                   name="joined_date"
