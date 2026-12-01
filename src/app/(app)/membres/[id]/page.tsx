@@ -15,7 +15,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/supabase/admin";
 import { getFillols, getMemberPrivate, getMemberWithPadrins } from "@/lib/data/members";
 import { getMemberBadges, listBadgesWithCounts } from "@/lib/data/badges";
-import { getBoloStats } from "@/lib/data/bolo-stats";
+import { computeBoloStats, getBoloStatsData } from "@/lib/data/bolo-stats";
 import { boardPositionLabel } from "@/lib/utils/labels";
 import { saveJoinedDate } from "./actions";
 import { t } from "@/i18n/t";
@@ -46,7 +46,7 @@ export default async function MemberPage({ params, searchParams }: PageProps) {
   const canSeePrivate = isAdmin || viewer.id === id;
   const canEditJoinedDate = canSeePrivate; // the board and the member themselves
 
-  const [member, fillols, memberBadges, allBadges, privateData, quotaResult] = await Promise.all([
+  const [member, fillols, memberBadges, allBadges, privateData, quotaResult, statsData] = await Promise.all([
     getMemberWithPadrins(supabase, id),
     getFillols(supabase, id),
     getMemberBadges(supabase, id),
@@ -55,10 +55,12 @@ export default async function MemberPage({ params, searchParams }: PageProps) {
     isAdmin
       ? createServiceRoleClient().from("quota_payments").select("year, paid").eq("member_id", id).order("year")
       : Promise.resolve({ data: [] as { year: number; paid: boolean }[] }),
+    // Fetched alongside the rest (it only needs the id); the join date is applied afterwards.
+    isAdmin ? getBoloStatsData(supabase, id) : Promise.resolve(null),
   ]);
   if (!member) notFound();
 
-  const stats = isAdmin ? await getBoloStats(supabase, id, member.joined_date) : null;
+  const stats = statsData ? computeBoloStats(statsData, member.joined_date) : null;
   const quotaPayments: Record<number, boolean> = Object.fromEntries(
     (quotaResult.data ?? []).map((r) => [r.year, r.paid]),
   );
