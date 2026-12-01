@@ -6,6 +6,31 @@ import { createClient } from "@/lib/supabase/client";
 import { updateAvatarUrl } from "@/app/(app)/perfil/actions";
 import { t } from "@/i18n/t";
 
+const MAX_SIDE = 512;
+
+/** Phone photos are several MB; avatars are shown at 40-90px. Downscale to a
+ *  square JPEG before uploading so lists of members load fast. Falls back to the
+ *  original file if the browser can't process it. */
+async function shrinkImage(file: File): Promise<{ blob: Blob; type: string }> {
+  try {
+    const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+    const side = Math.min(bitmap.width, bitmap.height);
+    const out = Math.min(MAX_SIDE, side);
+    const canvas = document.createElement("canvas");
+    canvas.width = out;
+    canvas.height = out;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return { blob: file, type: file.type };
+    // Centered square crop.
+    ctx.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, out, out);
+    bitmap.close();
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
+    return blob ? { blob, type: "image/jpeg" } : { blob: file, type: file.type };
+  } catch {
+    return { blob: file, type: file.type };
+  }
+}
+
 interface AvatarUploadProps {
   userId: string;
   name: string;
@@ -23,9 +48,10 @@ export function AvatarUpload({ userId, name, currentUrl }: AvatarUploadProps) {
     const supabase = createClient();
     const path = userId;
 
+    const { blob, type } = await shrinkImage(file);
     const { error: uploadError } = await supabase.storage
       .from("avatars")
-      .upload(path, file, { upsert: true, contentType: file.type });
+      .upload(path, blob, { upsert: true, contentType: type });
 
     if (uploadError) {
       setError(t.auth.genericError);
