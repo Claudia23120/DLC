@@ -9,18 +9,20 @@ import { BadgeGrid } from "@/components/members/BadgeGrid";
 import { BoloStatsSection } from "@/components/members/BoloStatsSection";
 import { FactCard, FactRow, FactTable } from "@/components/members/FactTable";
 import { MemberAdminPanel } from "@/components/members/MemberAdminPanel";
+import { UpdatedNotice } from "@/components/members/UpdatedNotice";
 import { requireProfile } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/supabase/admin";
 import { getFillols, getMemberPrivate, getMemberWithPadrins } from "@/lib/data/members";
 import { getMemberBadges, listBadgesWithCounts } from "@/lib/data/badges";
-import { getBoloStats } from "@/lib/data/bolo-stats";
+import { computeBoloStats, getBoloStatsData } from "@/lib/data/bolo-stats";
 import { boardPositionLabel } from "@/lib/utils/labels";
 import { saveJoinedDate } from "./actions";
 import { t } from "@/i18n/t";
 
 interface PageProps {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ actualitzat?: string }>;
 }
 
 const LINK_STYLE = { color: "var(--color-accent-700)", textDecoration: "none" } as const;
@@ -35,15 +37,16 @@ function sizeText(ownSuit: unknown, size: unknown): string {
   return typeof size === "string" && size.length ? size : "—";
 }
 
-export default async function MemberPage({ params }: PageProps) {
+export default async function MemberPage({ params, searchParams }: PageProps) {
   const { id } = await params;
+  const { actualitzat } = await searchParams;
   const viewer = await requireProfile();
   const supabase = await createClient();
   const isAdmin = viewer.is_admin;
   const canSeePrivate = isAdmin || viewer.id === id;
   const canEditJoinedDate = canSeePrivate; // the board and the member themselves
 
-  const [member, fillols, memberBadges, allBadges, privateData, quotaResult] = await Promise.all([
+  const [member, fillols, memberBadges, allBadges, privateData, quotaResult, statsData] = await Promise.all([
     getMemberWithPadrins(supabase, id),
     getFillols(supabase, id),
     getMemberBadges(supabase, id),
@@ -52,10 +55,12 @@ export default async function MemberPage({ params }: PageProps) {
     isAdmin
       ? createServiceRoleClient().from("quota_payments").select("year, paid").eq("member_id", id).order("year")
       : Promise.resolve({ data: [] as { year: number; paid: boolean }[] }),
+    // Fetched alongside the rest (it only needs the id); the join date is applied afterwards.
+    isAdmin ? getBoloStatsData(supabase, id) : Promise.resolve(null),
   ]);
   if (!member) notFound();
 
-  const stats = isAdmin ? await getBoloStats(supabase, id, member.joined_date) : null;
+  const stats = statsData ? computeBoloStats(statsData, member.joined_date) : null;
   const quotaPayments: Record<number, boolean> = Object.fromEntries(
     (quotaResult.data ?? []).map((r) => [r.year, r.paid]),
   );
@@ -89,6 +94,7 @@ export default async function MemberPage({ params }: PageProps) {
   return (
     <>
       <PageHeader kicker={t.nav.colla} title={t.member.title} showBack userName={viewer.full_name} />
+      {actualitzat === "1" && (isAdmin || viewer.id === id) ? <UpdatedNotice /> : null}
       <PageContainer>
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
@@ -141,7 +147,12 @@ export default async function MemberPage({ params }: PageProps) {
           <div>
             <h3 style={{ fontSize: 20, marginBottom: 10 }}>{t.member.joinedDate}</h3>
             {canEditJoinedDate ? (
-              <form action={saveJoinedDate.bind(null, id)} style={{ display: "flex", gap: 8 }}>
+              <form
+                action={saveJoinedDate.bind(null, id)}
+                // React resets uncontrolled inputs after a form action; remounting on the saved value keeps the new date.
+                key={member.joined_date?.slice(0, 10) ?? "none"}
+                style={{ display: "flex", gap: 8 }}
+              >
                 <input
                   type="date"
                   name="joined_date"

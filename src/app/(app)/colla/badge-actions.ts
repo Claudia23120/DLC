@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { getAdminContext } from "@/lib/auth/session";
 import { t } from "@/i18n/t";
 import type { BadgeType } from "@/types/database";
@@ -54,6 +55,7 @@ export async function grantBadgeAction(memberId: string, badgeId: string): Promi
   });
 
   revalidatePath(`/membres/${memberId}`);
+  redirect(`/membres/${memberId}?actualitzat=1`);
 }
 
 export async function revokeBadgeAction(memberId: string, badgeId: string): Promise<void> {
@@ -68,4 +70,5 @@ export async function revokeBadgeAction(memberId: string, badgeId: string): Prom
     .eq("badge_id", badgeId);
 
   revalidatePath(`/membres/${memberId}`);
+  redirect(`/membres/${memberId}?actualitzat=1`);
 }

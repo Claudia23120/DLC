@@ -1,10 +1,11 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, useTransition } from "react";
 import { Field } from "@/components/ui/Field";
 import { Row, Stack } from "@/components/ui/Layout";
 import { ToggleRow } from "@/components/ui/ToggleRow";
 import { PadriSelector } from "./PadriSelector";
+import { UpdatedNotice } from "./UpdatedNotice";
 import { updateProfile, type ProfileFormState } from "@/app/(app)/perfil/actions";
 import { t } from "@/i18n/t";
 import type { MemberRow, MemberListItem, MemberPrivate } from "@/lib/data/members";
@@ -28,7 +29,18 @@ export function ProfileForm({
   privateData: MemberPrivate | null;
   allMembers?: MemberListItem[];
 }) {
-  const [state, formAction, pending] = useActionState(updateProfile, initial);
+  const [state, formAction, actionPending] = useActionState(updateProfile, initial);
+  const [transitionPending, startTransition] = useTransition();
+  const pending = actionPending || transitionPending;
+
+  // Passing the action straight to <form action> makes React reset every field
+  // once it finishes (blanking them until a refresh). Submitting by hand keeps
+  // what the member typed, which is exactly what was just saved.
+  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    startTransition(() => formAction(data));
+  }
 
   const sizes = profile.sizes as Record<string, unknown>;
   const gear = profile.gear_needs as Record<string, unknown>;
@@ -42,7 +54,7 @@ export function ProfileForm({
   const [ulleres, setUlleres] = useState(asBool(gear.ulleres));
 
   return (
-    <form action={formAction} className="stack" style={{ gap: 20 }}>
+    <form onSubmit={handleSubmit} className="stack" style={{ gap: 20 }}>
       <Stack as="section" gap={12}>
         <h3 style={{ fontSize: 20, margin: 0 }}>{t.profile.personalData}</h3>
         <Field label={t.profile.fullName} name="full_name" defaultValue={profile.full_name} style={{ height: 48 }} />
@@ -75,6 +87,7 @@ export function ProfileForm({
             className="input"
             style={{ height: 48 }}
           />
+          <input type="hidden" name="joined_date_current" value={profile.joined_date?.slice(0, 10) ?? ""} />
         </div>
         <div className="field">
           <label>Bio</label>
@@ -136,7 +149,7 @@ export function ProfileForm({
         </Stack>
       </section>
 
-      {state.ok ? <p style={{ margin: 0, fontSize: 13, color: "var(--color-sage-800)" }}>{t.profile.saved}</p> : null}
+      {state.ok ? <UpdatedNotice key={state.at} /> : null}
       {state.error ? <p style={{ margin: 0, fontSize: 13, color: "var(--color-accent-500)" }} role="alert">{state.error}</p> : null}
 
       <button type="submit" className="btn btn-primary btn-block" disabled={pending} style={{ height: 52, fontSize: 16 }}>

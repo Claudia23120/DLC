@@ -612,6 +612,17 @@ img { display: block; max-width: 100%; }
     background-repeat: no-repeat;
     background-position: right 18px center;
   }
+  /* iOS Safari ignores width:100% on native date inputs and overflows the form. */
+  input[type="date"].input {
+    display: block;
+    -webkit-appearance: none;
+    appearance: none;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    text-align: left;
+  }
+  input[type="date"].input::-webkit-date-and-time-value { text-align: left; }
   textarea.input { min-height: 90px; resize: vertical; border-radius: var(--radius-md); }
 
   /* — cards — */

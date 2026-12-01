@@ -217,6 +217,11 @@ export const ca = {
   },
 
   member: {
+    setPasswordTitle: "Contrasenya",
+    setPasswordHint: "Defineix una contrasenya nova per a aquest membre. Comunica-li-la i recomana-li que la canviï des del seu perfil.",
+    setPasswordButton: "Canvia la contrasenya",
+    infoUpdated: "Informació actualitzada ✓",
+    passwordTooShort: (n: number) => `La contrasenya ha de tenir almenys ${n} caràcters.`,
     title: "Fitxa de membre",
     godparents: "Padrins i fillols",
     badges: "Insígnies",

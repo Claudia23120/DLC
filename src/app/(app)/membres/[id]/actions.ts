@@ -1,9 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/supabase/admin";
 import { getAdminContext } from "@/lib/auth/session";
+import { t } from "@/i18n/t";
 import type { BoardPosition, MemberStatus } from "@/types/database";
 
 const MEMBER_STATUSES: MemberStatus[] = ["active", "active_without_quota", "inactive"];
@@ -15,6 +17,11 @@ const BOARD_POSITIONS: BoardPosition[] = [
   "cap_de_foc",
   "cap_de_tabals",
 ];
+
+/** Member page with the "information updated" notice switched on. */
+function updatedHref(memberId: string): string {
+  return `/membres/${memberId}?actualitzat=1`;
+}
 
 /** Set a member's join date. Allowed for the member themselves and for admins. */
 export async function saveJoinedDate(memberId: string, fd: FormData): Promise<void> {
@@ -37,6 +44,7 @@ export async function saveJoinedDate(memberId: string, fd: FormData): Promise<vo
     .eq("id", memberId);
   if (error) console.error("saveJoinedDate", error);
   revalidatePath(`/membres/${memberId}`);
+  if (!error) redirect(updatedHref(memberId));
 }
 
 /** Admin: status, board position, CRE/RGCRE and quota flags. */
@@ -65,6 +73,7 @@ export async function saveAdminFields(memberId: string, fd: FormData): Promise<v
   revalidatePath(`/membres/${memberId}`);
   revalidatePath("/colla");
   revalidatePath("/junta");
+  if (!error) redirect(updatedHref(memberId));
 }
 
 /** Admin: save the paid/unpaid state of each listed quota year. */
@@ -84,4 +93,34 @@ export async function saveQuotaPayments(memberId: string, fd: FormData): Promise
   );
   if (error) console.error("saveQuotaPayments", error);
   revalidatePath(`/membres/${memberId}`);
+  if (!error) redirect(updatedHref(memberId));
+}
+
+export interface SetPasswordState {
+  error?: string;
+  ok?: boolean;
+}
+
+const MIN_PASSWORD_LENGTH = 8;
+
+/** Admin: set a new password for a member (e.g. they're locked out and can't use the reset email). */
+export async function adminSetMemberPassword(
+  memberId: string,
+  _prev: SetPasswordState,
+  fd: FormData,
+): Promise<SetPasswordState> {
+  if (!(await getAdminContext())) return { error: t.auth.genericError };
+
+  const password = String(fd.get("password") ?? "");
+  const confirm = String(fd.get("confirm") ?? "");
+  if (password.length < MIN_PASSWORD_LENGTH) return { error: t.member.passwordTooShort(MIN_PASSWORD_LENGTH) };
+  if (password !== confirm) return { error: t.auth.passwordMismatch };
+
+  const admin = createServiceRoleClient();
+  const { error } = await admin.auth.admin.updateUserById(memberId, { password });
+  if (error) {
+    console.error("adminSetMemberPassword", error);
+    return { error: t.auth.genericError };
+  }
+  redirect(updatedHref(memberId));
 }

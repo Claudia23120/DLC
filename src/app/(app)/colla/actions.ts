@@ -66,7 +66,7 @@ export async function createMemberAction(
   }
 
   // Fill in the rest of the profile (service role bypasses RLS + guard).
-  await admin
+  const { error: profileError } = await admin
     .from("profiles")
     .update({
       full_name: fullName,
@@ -74,11 +74,18 @@ export async function createMemberAction(
       phone,
       board_position: boardPosition,
       joined_date: joinedDate,
+      // joined_year is kept in sync with joined_date by the app (badges use it).
+      joined_year: joinedDate ? parseInt(joinedDate.slice(0, 4), 10) : null,
       member_status: memberStatus,
       has_cre: hasCre,
       has_rgcre: hasRgcre,
     })
     .eq("id", created.user.id);
+
+  if (profileError) {
+    console.error("[createMember] profile update failed:", JSON.stringify(profileError));
+    return { error: t.auth.genericError };
+  }
 
   revalidatePath("/colla");
   return { ok: true, email };
