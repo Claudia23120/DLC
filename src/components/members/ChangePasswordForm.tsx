@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { changePassword, type ChangePasswordState } from "@/app/(app)/perfil/actions";
 import { t } from "@/i18n/t";
+import { UpdatedNotice } from "./UpdatedNotice";
 
 const initial: ChangePasswordState = {};
 
@@ -29,9 +30,7 @@ export function ChangePasswordForm() {
           style={{ height: 48 }}
           autoComplete="new-password"
         />
-        {state.ok ? (
-          <p style={{ margin: 0, fontSize: 13, color: "var(--color-sage-800)" }}>{t.profile.passwordChanged}</p>
-        ) : null}
+        {state.ok ? <UpdatedNotice key={state.at} /> : null}
         {state.error ? (
           <p style={{ margin: 0, fontSize: 13, color: "var(--color-accent-500)" }} role="alert">{state.error}</p>
         ) : null}

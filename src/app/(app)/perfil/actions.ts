@@ -8,11 +8,14 @@ import { t } from "@/i18n/t";
 export interface ChangePasswordState {
   error?: string;
   ok?: boolean;
+  /** Timestamp of the save, so the "updated" alert re-appears on each one. */
+  at?: number;
 }
 
 export interface ProfileFormState {
   error?: string;
   ok?: boolean;
+  at?: number;
 }
 
 /**
@@ -51,38 +54,44 @@ export async function updateProfile(
   const padriFocId = str("padri_foc_id");
   const padriTabalId = str("padri_tabal_id");
 
-  const { error } = await supabase
-    .from("profiles")
-    .update({
-      full_name: str("full_name") ?? "",
-      nickname: str("nickname"),
-      phone: str("phone"),
-      nif: str("nif"),
-      birth_date: str("birth_date") ?? null,
-      emergency_contact: str("emergency_contact"),
-      medical_notes: str("medical_notes"),
-      bio: str("bio"),
-      sizes,
-      gear_needs: gear,
-      padri_foc_id: padriFocId,
-      padri_tabal_id: padriTabalId,
-    })
-    .eq("id", user.id);
+  // joined_date is protected by the guard trigger, so it needs the service role.
+  // Only touch it when it actually changed, and run both writes in parallel.
+  const rawDate = String(formData.get("joined_date") ?? "").trim();
+  const newJoined = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : null;
+  const currentJoined = String(formData.get("joined_date_current") ?? "");
+  const joinedChanged = newJoined !== null && newJoined !== currentJoined;
+
+  const [{ error }, joinedResult] = await Promise.all([
+    supabase
+      .from("profiles")
+      .update({
+        full_name: str("full_name") ?? "",
+        nickname: str("nickname"),
+        phone: str("phone"),
+        nif: str("nif"),
+        birth_date: str("birth_date") ?? null,
+        emergency_contact: str("emergency_contact"),
+        medical_notes: str("medical_notes"),
+        bio: str("bio"),
+        sizes,
+        gear_needs: gear,
+        padri_foc_id: padriFocId,
+        padri_tabal_id: padriTabalId,
+      })
+      .eq("id", user.id),
+    joinedChanged
+      ? createServiceRoleClient().from("profiles").update({ joined_date: newJoined }).eq("id", user.id)
+      : Promise.resolve({ error: null }),
+  ]);
 
   if (error) {
     console.error("[updateProfile] Supabase error:", JSON.stringify(error));
     return { error: t.auth.genericError };
   }
-
-  // joined_date is protected by the guard trigger, so it needs the service role.
-  const rawDate = String(formData.get("joined_date") ?? "").trim();
-  if (/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) {
-    const admin = createServiceRoleClient();
-    await admin.from("profiles").update({ joined_date: rawDate }).eq("id", user.id);
-  }
+  if (joinedResult.error) console.error("[updateProfile] joined_date error:", JSON.stringify(joinedResult.error));
 
   revalidatePath("/perfil");
-  return { ok: true };
+  return { ok: true, at: Date.now() };
 }
 
 export async function updateAvatarUrl(
@@ -117,5 +126,5 @@ export async function changePassword(
   const { error } = await supabase.auth.updateUser({ password });
   if (error) return { error: t.auth.genericError };
 
-  return { ok: true };
+  return { ok: true, at: Date.now() };
 }

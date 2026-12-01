@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { t } from "@/i18n/t";
 
-/** Alert at the top of the page after the board saves any change on a member. */
+/** Alert at the top of the page after a change is saved. Render it with a `key`
+ *  that changes on every save so it shows again. */
 export function UpdatedNotice() {
   const [visible, setVisible] = useState(true);
 
