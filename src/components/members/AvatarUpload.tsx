@@ -33,14 +33,16 @@ export function AvatarUpload({ userId, name, currentUrl }: AvatarUploadProps) {
     }
 
     const { data } = supabase.storage.from("avatars").getPublicUrl(path);
-    const publicUrl = data.publicUrl;
+    // The file keeps the same path on every upload, so version the URL: otherwise
+    // browsers keep showing the old photo everywhere else it appears.
+    const publicUrl = `${data.publicUrl}?v=${Date.now()}`;
 
     startTransition(async () => {
       const result = await updateAvatarUrl(publicUrl);
       if (result?.error) {
         setError(result.error);
       } else {
-        setUrl(`${publicUrl}?t=${Date.now()}`);
+        setUrl(publicUrl);
       }
     });
   }
