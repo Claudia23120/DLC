@@ -28,9 +28,18 @@ export function SuitsSheet({ title, rows }: { title: string; rows: SuitRow[] }) 
           <tbody>
             {rows.map((r) => (
               <tr key={r.id}>
-                <td style={{ ...cell, textAlign: "left", fontWeight: 600 }}>{r.name}</td>
-                <td style={cell}>{size(r.casaca)}</td>
-                <td style={cell}>{size(r.pantalo)}</td>
+                <td style={{ ...cell, textAlign: "left", fontWeight: 600 }}>
+                  {r.name}
+                  {r.role ? ` (${r.role === "llucifer" ? t.suits.llucifer : t.suits.diablessa})` : ""}
+                </td>
+                {r.role === "diablessa" ? (
+                  <td style={cell} colSpan={2}>{t.suits.diablessaSuit}</td>
+                ) : (
+                  <>
+                    <td style={cell}>{r.role === "llucifer" ? t.suits.cape : size(r.casaca)}</td>
+                    <td style={cell}>{size(r.pantalo)}</td>
+                  </>
+                )}
                 <td style={cell}>{r.guants ? t.suits.yes : t.suits.noSize}</td>
                 <td style={cell}>{r.ulleres ? t.suits.yes : t.suits.noSize}</td>
               </tr>

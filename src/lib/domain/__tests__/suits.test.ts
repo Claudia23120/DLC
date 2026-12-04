@@ -55,3 +55,19 @@ describe("manual edits", () => {
     expect(edited[0].casaca).toBe(OWN_SUIT);
   });
 });
+
+describe("llucifer / diablessa", () => {
+  it("excludes the cape and dress from the size counts", () => {
+    const rows = applyEdits(
+      suitRows([
+        signup({ member_id: "1", full_name: "A", sizes: { casaca: "M", pantalo: "M" } }),
+        signup({ member_id: "2", full_name: "B", sizes: { casaca: "G", pantalo: "G" } }),
+        signup({ member_id: "3", full_name: "C", sizes: { casaca: "P", pantalo: "P" } }),
+      ]),
+      { "1": { role: "llucifer" }, "2": { role: "diablessa" } },
+    );
+    const totals = suitTotals(rows);
+    expect(totals.casaca).toEqual([["P", 1]]);
+    expect(totals.pantalo).toEqual([["P", 1], ["M", 1]]);
+  });
+});

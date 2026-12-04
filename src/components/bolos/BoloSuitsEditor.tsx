@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { SuitsSheet } from "@/components/bolos/SuitsSheet";
-import { applyEdits, OWN_SUIT, SIZE_ORDER, suitRows, type SuitEdit, type SuitRow } from "@/lib/domain/suits";
+import { applyEdits, OWN_SUIT, SIZE_ORDER, suitRows, type SuitEdit, type SuitRole, type SuitRow } from "@/lib/domain/suits";
 import { Row, Stack } from "@/components/ui/Layout";
 import { t } from "@/i18n/t";
 import type { Signup } from "@/lib/data/events";
@@ -68,7 +68,20 @@ export function BoloSuitsEditor({
   const included = [...signupRows.filter((r) => !saved.excluded.includes(r.id)), ...saved.extras];
 
   function edit(id: string, patch: SuitEdit) {
+    if (patch.role) return setRole(id, patch.role);
     setSaved((s) => ({ ...s, edits: { ...s.edits, [id]: { ...s.edits[id], ...patch } } }));
+  }
+  /** There is only one Llucifer and one Diablessa: giving the role to someone takes it from whoever had it. */
+  function setRole(id: string, role: SuitRole | null) {
+    setSaved((s) => {
+      const edits = { ...s.edits };
+      if (role) {
+        for (const r of signupRows) if (r.role === role && r.id !== id) edits[r.id] = { ...edits[r.id], role: null };
+      }
+      edits[id] = { ...edits[id], role };
+      const extras = s.extras.map((r) => (r.id === id ? { ...r, role } : role && r.role === role ? { ...r, role: null } : r));
+      return { ...s, edits, extras };
+    });
   }
   function toggle(id: string) {
     setSaved((s) => ({
@@ -80,7 +93,7 @@ export function BoloSuitsEditor({
     setSaved((s) => ({ ...s, extras: s.extras.map((r) => (r.id === id ? { ...r, ...patch } : r)) }));
   }
   function addExtra() {
-    const row: SuitRow = { id: `extra-${Date.now()}-${++extraSeq}`, name: "", casaca: null, pantalo: null, guants: false, ulleres: false };
+    const row: SuitRow = { id: `extra-${Date.now()}-${++extraSeq}`, name: "", role: null, casaca: null, pantalo: null, guants: false, ulleres: false };
     setSaved((s) => ({ ...s, extras: [...s.extras, row] }));
   }
   function removeExtra(id: string) {
@@ -121,7 +134,7 @@ export function BoloSuitsEditor({
                 row={r}
                 included={!saved.excluded.includes(r.id)}
                 onToggle={() => toggle(r.id)}
-                onChange={(patch) => edit(r.id, patch)}
+                onChange={(patch) => ('role' in patch ? setRole(r.id, patch.role ?? null) : edit(r.id, patch))}
               />
             ))}
             {saved.extras.map((r) => (
@@ -130,7 +143,7 @@ export function BoloSuitsEditor({
                 row={r}
                 included
                 editableName
-                onChange={(patch) => editExtra(r.id, patch)}
+                onChange={(patch) => ('role' in patch ? setRole(r.id, patch.role ?? null) : editExtra(r.id, patch))}
                 onRemove={() => removeExtra(r.id)}
               />
             ))}
@@ -199,6 +212,19 @@ function PersonEditor({
         ) : null}
       </Row>
       <Row gap={8} wrap align="center">
+        <label style={{ fontSize: 12, display: "flex", gap: 6, alignItems: "center" }}>
+          {t.suits.role}
+          <select
+            className="input"
+            value={row.role ?? ""}
+            onChange={(e) => onChange({ role: (e.target.value || null) as SuitRole | null })}
+            style={{ height: 34, fontSize: 14, width: "auto", padding: "0 28px 0 10px" }}
+          >
+            <option value="">{t.suits.roleDiable}</option>
+            <option value="llucifer">{t.suits.llucifer}</option>
+            <option value="diablessa">{t.suits.diablessa}</option>
+          </select>
+        </label>
         <SizeSelect label={t.suits.casaca} value={row.casaca} onChange={(v) => onChange({ casaca: v })} />
         <SizeSelect label={t.suits.pantalo} value={row.pantalo} onChange={(v) => onChange({ pantalo: v })} />
         <label style={{ fontSize: 13, display: "flex", gap: 6, alignItems: "center" }}>

@@ -493,6 +493,12 @@ export const ca = {
   suits: {
     configToggle: "Configuració de trajes",
     intro: "Diables apuntats a aquest bolo, amb la seva talla i el material que necessiten. Pots canviar talles, desmarcar qui no calgui i afegir gent. Es guarda només en aquest navegador; fes servir «Imprimeix / PDF» per compartir-ho.",
+    role: "Paper",
+    roleDiable: "Diable",
+    llucifer: "Llucifer",
+    diablessa: "Diablessa",
+    cape: "Capa",
+    diablessaSuit: "Vestit de diablessa",
     addPerson: "Afegeix persona",
     namePlaceholder: "Nom",
     remove: "Treure",
