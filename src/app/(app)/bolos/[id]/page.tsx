@@ -11,6 +11,7 @@ import { CommentSection } from "@/components/bolos/CommentSection";
 import { BoloSummary, BoloAdminSummary, type SummaryCell } from "@/components/bolos/BoloAdminSummary";
 import { BoloAttendanceAdmin } from "@/components/bolos/BoloAttendanceAdmin";
 import { BoloFocEditor } from "@/components/bolos/BoloFocEditor";
+import { BoloSuitsEditor } from "@/components/bolos/BoloSuitsEditor";
 import { AdminOnly } from "@/components/ui/AdminOnly";
 import { requireProfile } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
@@ -171,6 +172,7 @@ export default async function BoloDetailPage({ params }: PageProps) {
                 memberNames={allMembers.map((m) => m.full_name)}
                 diableNames={signups.filter((s) => s.response === "diable").map((s) => s.full_name)}
               />
+              <BoloSuitsEditor signups={signups} defaultTitle={event.title} />
             </AdminOnly>
           ) : null}
         </Stack>

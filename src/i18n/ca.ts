@@ -490,6 +490,25 @@ export const ca = {
   },
 
 
+  suits: {
+    configToggle: "Configuració de trajes",
+    intro: "Diables apuntats a aquest bolo, amb la seva talla i el material que necessiten. Desmarca qui no calgui. No es desa: és només per imprimir.",
+    sheetTitle: "Trajes",
+    name: "Nom",
+    casaca: "Casaca",
+    pantalo: "Pantaló",
+    guants: "Guants",
+    ulleres: "Ulleres",
+    ownSuit: "Vestit propi",
+    noSize: "—",
+    yes: "Sí",
+    totals: "Resum",
+    count: (n: number) => `${n} diable${n === 1 ? "" : "s"}`,
+    empty: "Encara no hi ha cap diable apuntat.",
+    print: "Imprimeix / PDF",
+    preview: "Vista prèvia",
+  },
+
   // Email notification copy (used by the Resend fan-out).
   emails: {
     newBoloSubject: (title: string) => `Nou bolo: ${title}`,

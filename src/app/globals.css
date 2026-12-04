@@ -867,6 +867,30 @@ img { display: block; max-width: 100%; }
   }
 }
 
+/* — Suits sheet printing — same idea; html[data-print="suits"] picks which sheet
+   goes to the printer when both editors are open. */
+.suits-sheet {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+@media print {
+  .suits-sheet { display: none; }
+  .foc-sheet { display: block; }
+  html[data-print="suits"] .foc-sheet { display: none; }
+  html[data-print="suits"] .suits-sheet {
+    display: block;
+    visibility: visible;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    border: none;
+    border-radius: 0;
+    padding: 0;
+  }
+  html[data-print="suits"] .suits-sheet * { visibility: visible; }
+}
+
 /* Members without a quota don't need the quota fields (admin member form). */
 form:has(select[name="member_status"] option[value="active_without_quota"]:checked) .quota-fields {
   display: none;

@@ -1,0 +1,56 @@
+import type { Signup } from "@/lib/data/events";
+
+export const SIZE_ORDER = ["P", "P+", "M", "M+", "G"];
+
+export interface SuitRow {
+  id: string;
+  name: string;
+  ownSuit: boolean;
+  casaca: string | null;
+  pantalo: string | null;
+  guants: boolean;
+  ulleres: boolean;
+}
+
+/** Diables signed up to a bolo, as rows for the suits sheet, alphabetical. */
+export function suitRows(signups: Signup[]): SuitRow[] {
+  return signups
+    .filter((s) => s.response === "diable")
+    .map((s) => ({
+      id: s.member_id,
+      name: s.nickname ? `${s.full_name} «${s.nickname}»` : s.full_name,
+      ownSuit: s.own_suit_foc,
+      casaca: s.sizes.casaca ?? null,
+      pantalo: s.sizes.pantalo ?? null,
+      guants: s.gear.guants,
+      ulleres: s.gear.ulleres,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name, "ca"));
+}
+
+export interface SuitTotals {
+  casaca: [string, number][];
+  pantalo: [string, number][];
+  guants: number;
+  ulleres: number;
+}
+
+/** How many of each size to prepare, and how many gloves / goggles. Own suits are skipped. */
+export function suitTotals(rows: SuitRow[]): SuitTotals {
+  const tally = (pick: (r: SuitRow) => string | null): [string, number][] => {
+    const counts = new Map<string, number>();
+    for (const r of rows) {
+      const size = r.ownSuit ? null : pick(r);
+      if (size) counts.set(size, (counts.get(size) ?? 0) + 1);
+    }
+    return [...counts.entries()].sort(
+      (a, b) => (SIZE_ORDER.indexOf(a[0]) + 1 || 99) - (SIZE_ORDER.indexOf(b[0]) + 1 || 99),
+    );
+  };
+  return {
+    casaca: tally((r) => r.casaca),
+    pantalo: tally((r) => r.pantalo),
+    guants: rows.filter((r) => r.guants).length,
+    ulleres: rows.filter((r) => r.ulleres).length,
+  };
+}
