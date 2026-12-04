@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { SuitsSheet } from "@/components/bolos/SuitsSheet";
 import { applyEdits, OWN_SUIT, SIZE_ORDER, suitRows, type SuitEdit, type SuitRole, type SuitRow } from "@/lib/domain/suits";
 import { Row, Stack } from "@/components/ui/Layout";
@@ -46,11 +47,13 @@ export function BoloSuitsEditor({
   const [open, setOpen] = useState(false);
   const [saved, setSaved] = useState<Saved>(EMPTY);
   const [loaded, setLoaded] = useState(false);
+  const [mounted, setMounted] = useState(false);
 
   // localStorage is only readable on the client, after hydration.
   useEffect(() => {
     setSaved(load(eventId));
     setLoaded(true);
+    setMounted(true);
   }, [eventId]);
 
   useEffect(() => {
@@ -66,6 +69,8 @@ export function BoloSuitsEditor({
 
   const signupRows = useMemo(() => applyEdits(suitRows(signups), saved.edits), [signups, saved.edits]);
   const included = [...signupRows.filter((r) => !saved.excluded.includes(r.id)), ...saved.extras];
+  const sheetRows = included.filter((r) => r.name.trim());
+  const sheetTitle = `${t.suits.sheetTitle} · ${defaultTitle}`;
 
   function edit(id: string, patch: SuitEdit) {
     if (patch.role) return setRole(id, patch.role);
@@ -167,10 +172,20 @@ export function BoloSuitsEditor({
 
           <div>
             <h4 style={{ fontSize: 14, margin: "4px 0 8px", opacity: 0.7 }}>{t.suits.preview}</h4>
-            <SuitsSheet title={`${t.suits.sheetTitle} · ${defaultTitle}`} rows={included.filter((r) => r.name.trim())} />
+            <SuitsSheet title={sheetTitle} rows={sheetRows} />
           </div>
         </Stack>
       ) : null}
+
+      {/* Print copy, directly under <body> so the printout is just this sheet. */}
+      {mounted
+        ? createPortal(
+            <div className="suits-print-root">
+              <SuitsSheet title={sheetTitle} rows={sheetRows} />
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }

@@ -867,28 +867,24 @@ img { display: block; max-width: 100%; }
   }
 }
 
-/* — Suits sheet printing — same idea; html[data-print="suits"] picks which sheet
-   goes to the printer when both editors are open. */
-.suits-sheet {
-  -webkit-print-color-adjust: exact;
-  print-color-adjust: exact;
-}
+/* — Suits sheet printing — the sheet is also rendered in a portal straight under
+   <body> (.suits-print-root). When printing it, everything else in <body> is taken
+   out of the layout (display: none), so no blank pages are generated for the
+   rest of the app. html[data-print="suits"] is set by the editor's print button. */
+.suits-print-root { display: none; }
 @media print {
   .suits-sheet { display: none; }
-  .foc-sheet { display: block; }
-  html[data-print="suits"] .foc-sheet { display: none; }
-  html[data-print="suits"] .suits-sheet {
+  html[data-print="suits"] body > *:not(.suits-print-root) { display: none !important; }
+  html[data-print="suits"] .suits-print-root { display: block; }
+  html[data-print="suits"] .suits-print-root .suits-sheet {
     display: block;
-    visibility: visible;
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
     border: none;
     border-radius: 0;
     padding: 0;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
-  html[data-print="suits"] .suits-sheet * { visibility: visible; }
+  html[data-print="suits"] .suits-print-root tr { break-inside: avoid; }
 }
 
 /* Members without a quota don't need the quota fields (admin member form). */
