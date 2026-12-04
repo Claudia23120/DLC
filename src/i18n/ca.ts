@@ -492,7 +492,12 @@ export const ca = {
 
   suits: {
     configToggle: "Configuració de trajes",
-    intro: "Diables apuntats a aquest bolo, amb la seva talla i el material que necessiten. Desmarca qui no calgui. No es desa: és només per imprimir.",
+    intro: "Diables apuntats a aquest bolo, amb la seva talla i el material que necessiten. Pots canviar talles, desmarcar qui no calgui i afegir gent. Es guarda només en aquest navegador; fes servir «Imprimeix / PDF» per compartir-ho.",
+    addPerson: "Afegeix persona",
+    namePlaceholder: "Nom",
+    remove: "Treure",
+    reset: "Restableix",
+    resetConfirm: "Segur que vols descartar els canvis i les persones afegides?",
     sheetTitle: "Trajes",
     name: "Nom",
     casaca: "Casaca",

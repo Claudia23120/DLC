@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { suitRows, suitTotals } from "../suits";
+import { applyEdits, OWN_SUIT, suitRows, suitTotals } from "../suits";
 import type { Signup } from "@/lib/data/events";
 
 function signup(over: Partial<Signup> & { member_id: string; full_name: string }): Signup {
@@ -40,5 +40,18 @@ describe("suitTotals", () => {
     expect(totals.pantalo).toEqual([["M", 2]]);
     expect(totals.guants).toBe(1);
     expect(totals.ulleres).toBe(1);
+  });
+});
+
+describe("manual edits", () => {
+  it("marks own suits and applies overrides", () => {
+    const rows = suitRows([
+      signup({ member_id: "1", full_name: "A", sizes: { casaca: "G" }, own_suit_foc: true }),
+      signup({ member_id: "2", full_name: "B", sizes: { casaca: "P" } }),
+    ]);
+    expect(rows[0].casaca).toBe(OWN_SUIT);
+    const edited = applyEdits(rows, { "2": { casaca: "M", guants: true } });
+    expect(edited[1]).toMatchObject({ casaca: "M", guants: true });
+    expect(edited[0].casaca).toBe(OWN_SUIT);
   });
 });

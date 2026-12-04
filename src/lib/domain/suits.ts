@@ -1,11 +1,12 @@
 import type { Signup } from "@/lib/data/events";
 
 export const SIZE_ORDER = ["P", "P+", "M", "M+", "G"];
+/** Size value meaning "has their own suit" (no club suit needed for that piece). */
+export const OWN_SUIT = "propi";
 
 export interface SuitRow {
   id: string;
   name: string;
-  ownSuit: boolean;
   casaca: string | null;
   pantalo: string | null;
   guants: boolean;
@@ -19,13 +20,19 @@ export function suitRows(signups: Signup[]): SuitRow[] {
     .map((s) => ({
       id: s.member_id,
       name: s.nickname ? `${s.full_name} «${s.nickname}»` : s.full_name,
-      ownSuit: s.own_suit_foc,
-      casaca: s.sizes.casaca ?? null,
-      pantalo: s.sizes.pantalo ?? null,
+      casaca: s.own_suit_foc ? OWN_SUIT : (s.sizes.casaca ?? null),
+      pantalo: s.own_suit_foc ? OWN_SUIT : (s.sizes.pantalo ?? null),
       guants: s.gear.guants,
       ulleres: s.gear.ulleres,
     }))
     .sort((a, b) => a.name.localeCompare(b.name, "ca"));
+}
+
+export type SuitEdit = Partial<Pick<SuitRow, "casaca" | "pantalo" | "guants" | "ulleres">>;
+
+/** Rows with the board's manual corrections (by member id) applied. */
+export function applyEdits(rows: SuitRow[], edits: Record<string, SuitEdit>): SuitRow[] {
+  return rows.map((r) => ({ ...r, ...edits[r.id] }));
 }
 
 export interface SuitTotals {
@@ -40,8 +47,8 @@ export function suitTotals(rows: SuitRow[]): SuitTotals {
   const tally = (pick: (r: SuitRow) => string | null): [string, number][] => {
     const counts = new Map<string, number>();
     for (const r of rows) {
-      const size = r.ownSuit ? null : pick(r);
-      if (size) counts.set(size, (counts.get(size) ?? 0) + 1);
+      const size = pick(r);
+      if (size && size !== OWN_SUIT) counts.set(size, (counts.get(size) ?? 0) + 1);
     }
     return [...counts.entries()].sort(
       (a, b) => (SIZE_ORDER.indexOf(a[0]) + 1 || 99) - (SIZE_ORDER.indexOf(b[0]) + 1 || 99),

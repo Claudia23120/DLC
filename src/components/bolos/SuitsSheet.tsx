@@ -1,10 +1,11 @@
 import type { CSSProperties } from "react";
-import { suitTotals, type SuitRow } from "@/lib/domain/suits";
+import { OWN_SUIT, suitTotals, type SuitRow } from "@/lib/domain/suits";
 import { t } from "@/i18n/t";
 
 /** Read / print rendering of the suits list (see the `.suits-sheet` print rules in globals.css). */
 export function SuitsSheet({ title, rows }: { title: string; rows: SuitRow[] }) {
   const totals = suitTotals(rows);
+  const size = (v: string | null) => (v === OWN_SUIT ? t.suits.ownSuit : (v ?? t.suits.noSize));
   const fmt = (entries: [string, number][]) =>
     entries.length ? entries.map(([size, n]) => `${size}: ${n}`).join("  ·  ") : t.suits.noSize;
 
@@ -28,8 +29,8 @@ export function SuitsSheet({ title, rows }: { title: string; rows: SuitRow[] }) 
             {rows.map((r) => (
               <tr key={r.id}>
                 <td style={{ ...cell, textAlign: "left", fontWeight: 600 }}>{r.name}</td>
-                <td style={cell}>{r.ownSuit ? t.suits.ownSuit : (r.casaca ?? t.suits.noSize)}</td>
-                <td style={cell}>{r.ownSuit ? t.suits.ownSuit : (r.pantalo ?? t.suits.noSize)}</td>
+                <td style={cell}>{size(r.casaca)}</td>
+                <td style={cell}>{size(r.pantalo)}</td>
                 <td style={cell}>{r.guants ? t.suits.yes : t.suits.noSize}</td>
                 <td style={cell}>{r.ulleres ? t.suits.yes : t.suits.noSize}</td>
               </tr>
