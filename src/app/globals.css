@@ -875,6 +875,9 @@ img { display: block; max-width: 100%; }
 @media print {
   .suits-sheet { display: none; }
   html[data-print="suits"] body > *:not(.suits-print-root) { display: none !important; }
+  /* The fire-sheet rules above hide everything under <body> with visibility; undo that for this sheet. */
+  html[data-print="suits"] .suits-print-root,
+  html[data-print="suits"] .suits-print-root * { visibility: visible; }
   html[data-print="suits"] .suits-print-root { display: block; }
   html[data-print="suits"] .suits-print-root .suits-sheet {
     display: block;
