@@ -6,9 +6,9 @@ import { Tag } from "@/components/ui/Tag";
 import { MapPinIcon, ClockIcon, OrganizerIcon } from "@/components/ui/icons";
 import { AddToCalendarButton } from "@/components/bolos/AddToCalendarButton";
 import { AttendancePicker } from "@/components/bolos/AttendancePicker";
-import { SignupList } from "@/components/bolos/SignupList";
+import { BoloResponses } from "@/components/bolos/SignupList";
 import { CommentSection } from "@/components/bolos/CommentSection";
-import { BoloSummary, BoloAdminSummary, type SummaryCell } from "@/components/bolos/BoloAdminSummary";
+import { BoloAdminSummary } from "@/components/bolos/BoloAdminSummary";
 import { BoloAttendanceAdmin } from "@/components/bolos/BoloAttendanceAdmin";
 import { BoloFocEditor } from "@/components/bolos/BoloFocEditor";
 import { BoloSuitsEditor } from "@/components/bolos/BoloSuitsEditor";
@@ -17,7 +17,7 @@ import { requireProfile } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { getEvent, getBoloSignups, getComments, getMyBoloResponse, getEventOptions, getMyOptionResponses } from "@/lib/data/events";
 import { listMembers } from "@/lib/data/members";
-import { eventDetailHref, RESPONSE_META, KIND_META } from "@/lib/domain/events";
+import { eventDetailHref, KIND_META } from "@/lib/domain/events";
 import { googleCalendarUrl } from "@/lib/calendar/ics";
 import { formatLongDate, formatTime } from "@/lib/utils/dates";
 import { t } from "@/i18n/t";
@@ -47,41 +47,13 @@ export default async function BoloDetailPage({ params }: PageProps) {
     getMyOptionResponses(supabase, id, profile.id),
   ]);
 
-  const totalMembers = activeMembers?.length ?? 0;
   // Active members who haven't answered yet.
   const respondedIds = new Set(signups.map((s) => s.member_id));
-  const noResponseNames = (activeMembers ?? [])
+  const pending = (activeMembers ?? [])
     .filter((m) => !respondedIds.has(m.id))
-    .map((m) => (m.nickname ? `${m.full_name} «${m.nickname}»` : m.full_name));
-  const noResponseCell: SummaryCell = {
-    label: t.responses.noResponse,
-    value: String(noResponseNames.length),
-    bg: "var(--color-surface)",
-    color: "var(--color-muted-text)",
-    names: noResponseNames,
-  };
-
-  // Admin summary counts by response.
-  const by = (r: string) => signups.filter((s) => s.response === r).length;
-  const cars = signups.filter((s) => s.brings_car).length;
+    .map((m) => ({ id: m.id, name: m.full_name, nickname: m.nickname }));
   const hasRoles = event.allowed_roles.length > 0;
   const hasDiables = event.allowed_roles.includes("diable");
-  const carsCell: SummaryCell = { label: "Cotxes", value: String(cars), bg: "var(--color-sage-100)", color: "var(--color-sage-800)" };
-  const summaryCells: SummaryCell[] = hasRoles
-    ? [
-        { label: t.responses.diable,    value: String(by("diable")),    bg: RESPONSE_META.diable.bg,    color: RESPONSE_META.diable.color },
-        { label: t.responses.tabaler,   value: String(by("tabaler")),   bg: RESPONSE_META.tabaler.bg,   color: RESPONSE_META.tabaler.color },
-        { label: t.responses.supporter, value: String(by("supporter")), bg: RESPONSE_META.supporter.bg, color: RESPONSE_META.supporter.color },
-        { label: t.responses.no,        value: String(by("no")),        bg: RESPONSE_META.no.bg,        color: RESPONSE_META.no.color },
-        noResponseCell,
-        ...(event.ask_cars ? [carsCell] : []),
-      ]
-    : [
-        { label: t.responses.si,  value: String(by("si")),  bg: RESPONSE_META.si.bg,  color: RESPONSE_META.si.color },
-        { label: t.responses.no,  value: String(by("no")),  bg: RESPONSE_META.no.bg,  color: RESPONSE_META.no.color },
-        noResponseCell,
-        ...(event.ask_cars ? [carsCell] : []),
-      ];
 
   const icsHref = `/api/events/${event.id}/ics`;
   const googleHref = event.starts_at
@@ -152,9 +124,7 @@ export default async function BoloDetailPage({ params }: PageProps) {
             </div>
           ) : null}
 
-          <BoloSummary cells={summaryCells} />
-
-          <SignupList signups={signups} total={totalMembers} />
+          <BoloResponses signups={signups} pending={pending} hasRoles={hasRoles} askCars={event.ask_cars} />
 
           <CommentSection eventId={event.id} comments={comments} />
 

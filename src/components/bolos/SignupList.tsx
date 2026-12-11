@@ -3,72 +3,146 @@
 import { useState } from "react";
 import { RESPONSE_META } from "@/lib/domain/events";
 import type { Signup } from "@/lib/data/events";
+import type { BoloResponse } from "@/types/database";
 import { t } from "@/i18n/t";
 import { Row } from "@/components/ui/Layout";
 
-type Filter = "tots" | "si" | "diable" | "tabaler" | "supporter" | "no";
+/** A summary pill: filters the list below when tapped. */
+type Filter = BoloResponse | "none" | "cars";
 
-const FILTERS: { key: Filter; label: string }[] = [
-  { key: "tots",      label: "Tots" },
-  { key: "si",        label: t.responses.si },
-  { key: "diable",    label: t.responses.diable },
-  { key: "tabaler",   label: t.responses.tabaler },
-  { key: "supporter", label: t.responses.supporter },
-  { key: "no",        label: "No venen" },
-];
+export interface PendingMember {
+  id: string;
+  name: string;
+  nickname: string | null;
+}
 
-/** "Qui s'ha apuntat" — grouped-ish list of responders with car marker. */
-export function SignupList({ signups, total }: { signups: Signup[]; total: number }) {
-  const [filter, setFilter] = useState<Filter>("tots");
+const NONE_DOT = "rgba(32,30,29,.18)";
+
+/**
+ * "Resum del bolo" + "Qui s'ha apuntat": a stacked bar and one pill per answer.
+ * Tapping a pill filters the list underneath (tap again to clear); "Sense
+ * resposta" lists the members who haven't answered yet.
+ */
+export function BoloResponses({
+  signups,
+  pending,
+  hasRoles,
+  askCars,
+}: {
+  signups: Signup[];
+  pending: PendingMember[];
+  hasRoles: boolean;
+  askCars: boolean;
+}) {
+  const [filter, setFilter] = useState<Filter | null>(null);
+
   const responded = signups.length;
+  const total = responded + pending.length;
+  const count = (r: BoloResponse) => signups.filter((s) => s.response === r).length;
+  const attending = signups.filter((s) => s.response !== "no").length;
+  const cars = signups.filter((s) => s.brings_car).length;
 
-  // Only show filter buttons for groups that actually exist
-  const activeResponses = new Set(signups.map((s) => s.response));
-  const visibleFilters = FILTERS.filter(
-    (f) => f.key === "tots" || activeResponses.has(f.key as Signup["response"])
-  );
+  const answers: BoloResponse[] = hasRoles ? ["diable", "tabaler", "supporter", "no"] : ["si", "no"];
+  const pills: { key: Filter; label: string; value: number; dot: string }[] = [
+    ...answers.map((r) => ({ key: r as Filter, label: RESPONSE_META[r].label, value: count(r), dot: RESPONSE_META[r].dot })),
+    { key: "none", label: t.responses.noResponse, value: pending.length, dot: NONE_DOT },
+    ...(askCars ? [{ key: "cars" as Filter, label: t.boloDetail.cars, value: cars, dot: "var(--color-sage-500)" }] : []),
+  ];
 
-  const filtered = filter === "tots" ? signups : signups.filter((s) => s.response === filter);
+  const shownSignups =
+    filter === null ? signups
+    : filter === "none" ? []
+    : filter === "cars" ? signups.filter((s) => s.brings_car)
+    : signups.filter((s) => s.response === filter);
+  const shownPending = filter === "none" ? pending : [];
+  const empty = shownSignups.length === 0 && shownPending.length === 0;
 
   return (
-    <div>
-      <Row align="baseline" justify="between" style={{ marginBottom: 10 }}>
-        <h3 style={{ fontSize: 20, margin: 0 }}>{t.boloDetail.whoSignedUp}</h3>
-        <span style={{ fontSize: 12, opacity: 0.55 }}>{t.boloDetail.responded(responded, total)}</span>
-      </Row>
+    <>
+      <div>
+        <h3 style={{ fontSize: 20, margin: "0 0 10px" }}>{t.boloDetail.summary}</h3>
+        <div className="surface-card" style={{ padding: 16, borderRadius: 24 }}>
+          <Row align="baseline" justify="between" gap={8} wrap>
+            <Row align="baseline" gap={8}>
+              <span style={{ fontFamily: "var(--font-heading)", fontSize: 44, lineHeight: 1, color: "var(--color-accent-500)" }}>{attending}</span>
+              <span style={{ fontSize: 15, fontWeight: 600 }}>{t.boloDetail.attending}</span>
+            </Row>
+            <span style={{ fontSize: 12, opacity: 0.6 }}>{t.boloDetail.responded(responded, total)}</span>
+          </Row>
 
-      {visibleFilters.length > 2 && (
-        <Row gap={6} wrap style={{ marginBottom: 10 }}>
-          {visibleFilters.map((f) => {
-            const active = filter === f.key;
-            return (
-              <button
-                key={f.key}
-                onClick={() => setFilter(f.key)}
-                style={{
-                  fontSize: 12,
-                  fontWeight: active ? 600 : 400,
-                  padding: "4px 12px",
-                  borderRadius: 99,
-                  border: active ? "1.5px solid var(--color-accent-500)" : "1.5px solid rgba(32,30,29,.15)",
-                  background: active ? "var(--color-accent-100)" : "transparent",
-                  color: active ? "var(--color-accent-800)" : "inherit",
-                  cursor: "pointer",
-                  letterSpacing: ".02em",
-                }}
-              >
-                {f.label}
-              </button>
-            );
-          })}
+          {/* Stacked bar: one segment per answer, plus whoever hasn't answered. */}
+          <div
+            role="img"
+            aria-label={pills.filter((p) => p.key !== "cars").map((p) => `${p.label} ${p.value}`).join(", ")}
+            style={{ display: "flex", height: 12, borderRadius: 99, overflow: "hidden", gap: 2, margin: "14px 0", background: "rgba(32,30,29,.06)" }}
+          >
+            {pills.filter((p) => p.key !== "cars" && p.value > 0).map((p) => (
+              <div key={p.key} style={{ flex: p.value, minWidth: 4, background: p.dot }} />
+            ))}
+          </div>
+
+          <Row gap={8} wrap>
+            {pills.map((p) => {
+              const active = filter === p.key;
+              return (
+                <button
+                  key={p.key}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setFilter(active ? null : p.key)}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 8,
+                    padding: "8px 14px",
+                    borderRadius: 99,
+                    border: active ? "1.5px solid var(--color-accent-500)" : "1.5px solid rgba(32,30,29,.12)",
+                    background: active ? "var(--color-accent-100)" : "var(--color-surface)",
+                    color: active ? "var(--color-accent-800)" : "inherit",
+                    font: "inherit",
+                    fontSize: 14,
+                    cursor: "pointer",
+                  }}
+                >
+                  <span style={{ width: 10, height: 10, borderRadius: "50%", background: p.dot, flex: "none" }} />
+                  {p.label}
+                  <strong style={{ fontFamily: "var(--font-heading)", fontSize: 17 }}>{p.value}</strong>
+                </button>
+              );
+            })}
+          </Row>
+        </div>
+      </div>
+
+      <div>
+        <Row align="baseline" justify="between" style={{ marginBottom: 10 }}>
+          <h3 style={{ fontSize: 20, margin: 0 }}>{t.boloDetail.whoSignedUp}</h3>
+          {filter ? (
+            <button type="button" onClick={() => setFilter(null)} style={{ fontSize: 12, opacity: 0.7, background: "none", border: "none", cursor: "pointer", textDecoration: "underline", font: "inherit" }}>
+              {t.boloDetail.showAll}
+            </button>
+          ) : null}
         </Row>
-      )}
 
-      <div className="list-card">
-        {filtered.length === 0 ? (
-          <div style={{ padding: "12px 0", fontSize: 13, opacity: 0.55 }}>{t.common.empty}</div>
-        ) : (
-          filtered.map((s) => {
+        <div className="list-card">
+          {empty ? (
+            <div style={{ padding: "12px 0", fontSize: 13, opacity: 0.55 }}>
+              {filter === "none" ? t.boloDetail.everyoneResponded : t.common.empty}
+            </div>
+          ) : null}
+
+          {shownPending.map((m) => (
+            <Row key={m.id} gap={10} className="list-row">
+              <span style={{ width: 7, height: 7, flex: "none", borderRadius: "50%", background: NONE_DOT, alignSelf: "flex-start", marginTop: 6 }} />
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: 14, fontWeight: 600 }}>{m.nickname ?? m.name}</div>
+                {m.nickname ? <div style={{ fontSize: 11, opacity: 0.5 }}>{m.name}</div> : null}
+              </div>
+              <span style={{ fontSize: 11, letterSpacing: ".04em", textTransform: "uppercase", opacity: 0.55 }}>{t.responses.noResponse}</span>
+            </Row>
+          ))}
+
+          {shownSignups.map((s) => {
             const meta = RESPONSE_META[s.response];
             const isAttending = s.response === "diable" || s.response === "tabaler" || s.response === "si" || s.response === "supporter";
             const displayName = s.nickname ?? s.full_name;
@@ -105,10 +179,10 @@ export function SignupList({ signups, total }: { signups: Signup[]; total: numbe
                 </div>
               </Row>
             );
-          })
-        )}
+          })}
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 
