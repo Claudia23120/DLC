@@ -9,6 +9,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   return (
     <AppShell
       name={profile.full_name}
+      avatarUrl={profile.avatar_url ?? null}
       isAdmin={profile.is_admin}
     >
       {children}

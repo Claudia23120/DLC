@@ -9,11 +9,12 @@ import { t } from "@/i18n/t";
 
 interface TopNavProps {
   name: string;
+  avatarUrl?: string | null;
   isAdmin: boolean;
 }
 
 /** Desktop top navigation bar (≥1000px). */
-export function TopNav({ name, isAdmin }: TopNavProps) {
+export function TopNav({ name, avatarUrl, isAdmin }: TopNavProps) {
   const pathname = usePathname();
   const visibleItems = NAV_ITEMS.filter((i) => !i.adminOnly || isAdmin);
 
@@ -72,7 +73,7 @@ export function TopNav({ name, isAdmin }: TopNavProps) {
 
       <Link href="/perfil" style={{ display: "flex", alignItems: "center", gap: 10, justifySelf: "end", color: "inherit", textDecoration: "none" }}>
         <span style={{ fontSize: 12, whiteSpace: "nowrap" }}>{name}</span>
-        <Avatar name={name} size={32} />
+        <Avatar name={name} url={avatarUrl} size={32} />
       </Link>
     </div>
   );
