@@ -65,6 +65,7 @@ export default async function BoloDetailPage({ params }: PageProps) {
   const by = (r: string) => signups.filter((s) => s.response === r).length;
   const cars = signups.filter((s) => s.brings_car).length;
   const hasRoles = event.allowed_roles.length > 0;
+  const hasDiables = event.allowed_roles.includes("diable");
   const carsCell: SummaryCell = { label: "Cotxes", value: String(cars), bg: "var(--color-sage-100)", color: "var(--color-sage-800)" };
   const summaryCells: SummaryCell[] = hasRoles
     ? [
@@ -166,13 +167,18 @@ export default async function BoloDetailPage({ params }: PageProps) {
                 allMembers={allMembers}
                 signups={signups}
               />
-              <BoloFocEditor
-                eventId={event.id}
-                defaultTitle={event.title}
-                memberNames={allMembers.map((m) => m.full_name)}
-                diableNames={signups.filter((s) => s.response === "diable").map((s) => s.full_name)}
-              />
-              <BoloSuitsEditor eventId={event.id} signups={signups} defaultTitle={event.title} />
+              {/* Fire sheet and suits only make sense when members can sign up as diable. */}
+              {hasDiables ? (
+                <>
+                  <BoloFocEditor
+                    eventId={event.id}
+                    defaultTitle={event.title}
+                    memberNames={allMembers.map((m) => m.full_name)}
+                    diableNames={signups.filter((s) => s.response === "diable").map((s) => s.full_name)}
+                  />
+                  <BoloSuitsEditor eventId={event.id} signups={signups} defaultTitle={event.title} />
+                </>
+              ) : null}
             </AdminOnly>
           ) : null}
         </Stack>
