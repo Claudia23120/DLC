@@ -6,10 +6,11 @@ import type { Signup } from "@/lib/data/events";
 import { t } from "@/i18n/t";
 import { Row } from "@/components/ui/Layout";
 
-type Filter = "tots" | "diable" | "tabaler" | "supporter" | "no";
+type Filter = "tots" | "si" | "diable" | "tabaler" | "supporter" | "no";
 
 const FILTERS: { key: Filter; label: string }[] = [
   { key: "tots",      label: "Tots" },
+  { key: "si",        label: t.responses.si },
   { key: "diable",    label: t.responses.diable },
   { key: "tabaler",   label: t.responses.tabaler },
   { key: "supporter", label: t.responses.supporter },
