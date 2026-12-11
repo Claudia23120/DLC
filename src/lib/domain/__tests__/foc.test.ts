@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultFocConfig, focStorageKey, focUid } from "../foc";
+import { defaultFocConfig, focStorageKey, focUid, shortMemberName } from "../foc";
 
 describe("defaultFocConfig", () => {
   it("seeds two trams and the standard task rows", () => {
@@ -26,5 +26,17 @@ describe("focUid / focStorageKey", () => {
 
   it("namespaces the storage key per event", () => {
     expect(focStorageKey("42")).toBe("foc-config:42");
+  });
+});
+
+describe("shortMemberName", () => {
+  const known = new Set(["Carles Montoliu Carrillo", "Anna Puig"]);
+  it("keeps first name and first surname of known members", () => {
+    expect(shortMemberName("Carles Montoliu Carrillo", known)).toBe("Carles Montoliu");
+    expect(shortMemberName("Anna Puig", known)).toBe("Anna Puig");
+  });
+  it("leaves free text untouched", () => {
+    expect(shortMemberName("Tots els cremadors", known)).toBe("Tots els cremadors");
+    expect(shortMemberName("", known)).toBe("");
   });
 });

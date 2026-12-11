@@ -70,17 +70,27 @@ export interface Signup {
   full_name: string;
   nickname: string | null;
   sizes: { pantalo?: string; casaca?: string; tabaler?: string };
+  /** Has their own fire suit (no club suit needed). */
+  own_suit_foc: boolean;
+  /** Needs club gloves / goggles. */
+  gear: { guants: boolean; ulleres: boolean };
 }
 
 /** Everyone who has responded to a bolo, with their profile basics. */
 export async function getBoloSignups(supabase: DB, eventId: string): Promise<Signup[]> {
   const { data } = await supabase
     .from("bolo_attendance")
-    .select("member_id, response, brings_car, car_seats, needs, profiles!inner(full_name, nickname, sizes)")
+    .select("member_id, response, brings_car, car_seats, needs, profiles!inner(full_name, nickname, sizes, gear_needs)")
     .eq("event_id", eventId);
 
   return (data ?? []).map((row) => {
-    const profile = row.profiles as unknown as { full_name: string; nickname: string | null; sizes: Record<string, unknown> };
+    const profile = row.profiles as unknown as {
+      full_name: string;
+      nickname: string | null;
+      sizes: Record<string, unknown>;
+      gear_needs: Record<string, unknown> | null;
+    };
+    const gear = profile.gear_needs ?? {};
     const s = (profile.sizes ?? {}) as Record<string, unknown>;
     return {
       member_id: row.member_id,
@@ -95,6 +105,8 @@ export async function getBoloSignups(supabase: DB, eventId: string): Promise<Sig
         casaca: typeof s.casaca === "string" ? s.casaca : undefined,
         tabaler: typeof s.tabaler === "string" ? s.tabaler : undefined,
       },
+      own_suit_foc: s.own_suit_foc === true,
+      gear: { guants: gear.guants === true, ulleres: gear.ulleres === true },
     };
   });
 }

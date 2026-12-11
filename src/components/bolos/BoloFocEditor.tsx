@@ -142,7 +142,7 @@ export function BoloFocEditor({ eventId, defaultTitle, memberNames, diableNames 
           {/* Live preview — this is what gets printed. */}
           <div>
             <h4 style={{ fontSize: 14, margin: "4px 0 8px", opacity: 0.7 }}>{t.foc.preview}</h4>
-            <FocSheet config={config} />
+            <FocSheet config={config} memberNames={memberNames} />
           </div>
         </Stack>
       ) : null}

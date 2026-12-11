@@ -82,3 +82,13 @@ export function defaultFocConfig(title: string, cremadors: string[] = []): FocCo
 export function focStorageKey(eventId: string): string {
   return `foc-config:${eventId}`;
 }
+
+/**
+ * "Nom Cognom1 Cognom2" → "Nom Cognom1". Only touches text that is exactly a
+ * known member's full name; free text ("Tots", "Carro + 2") is left as typed.
+ */
+export function shortMemberName(text: string, memberNames: ReadonlySet<string>): string {
+  const trimmed = text.trim();
+  if (!memberNames.has(trimmed)) return text;
+  return trimmed.split(/\s+/).slice(0, 2).join(" ");
+}

@@ -867,6 +867,29 @@ img { display: block; max-width: 100%; }
   }
 }
 
+/* — Suits sheet printing — the sheet is also rendered in a portal straight under
+   <body> (.suits-print-root). When printing it, everything else in <body> is taken
+   out of the layout (display: none), so no blank pages are generated for the
+   rest of the app. html[data-print="suits"] is set by the editor's print button. */
+.suits-print-root { display: none; }
+@media print {
+  .suits-sheet { display: none; }
+  html[data-print="suits"] body > *:not(.suits-print-root) { display: none !important; }
+  /* The fire-sheet rules above hide everything under <body> with visibility; undo that for this sheet. */
+  html[data-print="suits"] .suits-print-root,
+  html[data-print="suits"] .suits-print-root * { visibility: visible; }
+  html[data-print="suits"] .suits-print-root { display: block; }
+  html[data-print="suits"] .suits-print-root .suits-sheet {
+    display: block;
+    border: none;
+    border-radius: 0;
+    padding: 0;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  html[data-print="suits"] .suits-print-root tr { break-inside: avoid; }
+}
+
 /* Members without a quota don't need the quota fields (admin member form). */
 form:has(select[name="member_status"] option[value="active_without_quota"]:checked) .quota-fields {
   display: none;

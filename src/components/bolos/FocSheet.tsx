@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import type { FocConfig } from "@/lib/domain/foc";
+import { shortMemberName, type FocConfig } from "@/lib/domain/foc";
 import { t } from "@/i18n/t";
 
 /**
@@ -18,7 +18,9 @@ const COLORS = {
   material: "#4a90d9",
 };
 
-export function FocSheet({ config }: { config: FocConfig }) {
+export function FocSheet({ config: raw, memberNames = [] }: { config: FocConfig; memberNames?: string[] }) {
+  // The printed sheet only shows first name + first surname for known members.
+  const config = shorten(raw, memberNames);
   const hasCremadors = config.cremadors.some((c) => c.trim());
   const hasTasks = config.tasks.some((row) =>
     config.trams.some((tram) => (row.cells[tram.id] ?? "").trim()),
@@ -231,3 +233,20 @@ const subHeader: CSSProperties = {
   fontSize: 14,
   borderBottom: "1px solid #ccc",
 };
+
+function shorten(config: FocConfig, memberNames: string[]): FocConfig {
+  const known = new Set(memberNames.map((n) => n.trim()));
+  const short = (v: string) => shortMemberName(v, known);
+  return {
+    ...config,
+    llucifer: short(config.llucifer),
+    diablessa: short(config.diablessa),
+    cremadors: config.cremadors.map(short),
+    tasks: config.tasks.map((row) => ({
+      ...row,
+      cells: Object.fromEntries(Object.entries(row.cells).map(([k, v]) => [k, short(v)])),
+    })),
+    encesses: config.encesses.map((e) => ({ ...e, participants: e.participants.map(short) })),
+    responsablesMaterial: config.responsablesMaterial.map(short),
+  };
+}
