@@ -81,7 +81,7 @@ export function BoloResponses({
             ))}
           </div>
 
-          <Row gap={8} wrap>
+          <Row gap={6} wrap>
             {pills.map((p) => {
               const active = filter === p.key;
               return (
@@ -93,20 +93,21 @@ export function BoloResponses({
                   style={{
                     display: "inline-flex",
                     alignItems: "center",
-                    gap: 8,
-                    padding: "8px 14px",
+                    gap: 5,
+                    padding: "4px 10px",
                     borderRadius: 99,
                     border: active ? "1.5px solid var(--color-accent-500)" : "1.5px solid rgba(32,30,29,.12)",
                     background: active ? "var(--color-accent-100)" : "var(--color-surface)",
                     color: active ? "var(--color-accent-800)" : "inherit",
                     font: "inherit",
-                    fontSize: 14,
+                    fontSize: 12,
+                    lineHeight: 1.2,
                     cursor: "pointer",
                   }}
                 >
-                  <span style={{ width: 10, height: 10, borderRadius: "50%", background: p.dot, flex: "none" }} />
+                  <span style={{ width: 7, height: 7, borderRadius: "50%", background: p.dot, flex: "none" }} />
                   {p.label}
-                  <strong style={{ fontFamily: "var(--font-heading)", fontSize: 17 }}>{p.value}</strong>
+                  <strong style={{ fontFamily: "var(--font-heading)", fontSize: 14 }}>{p.value}</strong>
                 </button>
               );
             })}
