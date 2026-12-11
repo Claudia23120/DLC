@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ChevronLeftIcon } from "@/components/ui/icons";
 import { Avatar } from "@/components/ui/Avatar";
+import { useCurrentAvatarUrl } from "./CurrentUserContext";
 
 interface PageHeaderProps {
   kicker: string;
@@ -17,6 +18,7 @@ interface PageHeaderProps {
 /** Shared page header: kicker + title, optional back button, mobile avatar. */
 export function PageHeader({ kicker, title, showBack = false, userName }: PageHeaderProps) {
   const router = useRouter();
+  const avatarUrl = useCurrentAvatarUrl();
 
   return (
     <div className="page-header">
@@ -43,7 +45,7 @@ export function PageHeader({ kicker, title, showBack = false, userName }: PageHe
 
       {userName ? (
         <Link href="/perfil" className="mobile-only" style={{ flex: "none" }} aria-label="Perfil">
-          <Avatar name={userName} size={42} />
+          <Avatar name={userName} url={avatarUrl} size={42} />
         </Link>
       ) : null}
     </div>
