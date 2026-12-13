@@ -5,9 +5,10 @@ import { Card } from "@/components/ui/Card";
 import { Tag } from "@/components/ui/Tag";
 import { ClockIcon, MapPinIcon } from "@/components/ui/icons";
 import { CommentSection } from "@/components/bolos/CommentSection";
+import { MeetingAttendance } from "@/components/bolos/MeetingAttendance";
 import { requireProfile } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
-import { getEvent, getComments } from "@/lib/data/events";
+import { getEvent, getComments, getMeetingAttendance } from "@/lib/data/events";
 import { eventDetailHref, KIND_META } from "@/lib/domain/events";
 import { formatLongDate, formatTime } from "@/lib/utils/dates";
 import { t } from "@/i18n/t";
@@ -25,7 +26,16 @@ export default async function EventDetailPage({ params }: PageProps) {
   if (!event) notFound();
   if (event.kind !== "event") redirect(eventDetailHref(event.id, event.kind));
 
-  const comments = await getComments(supabase, id);
+  const [comments, attendees, { data: activeMembers }] = await Promise.all([
+    getComments(supabase, id),
+    getMeetingAttendance(supabase, id),
+    supabase.from("profiles").select("id, full_name, nickname").in("member_status", ["active", "active_without_quota"]).order("full_name"),
+  ]);
+  const answered = new Set(attendees.map((a) => a.member_id));
+  const pending = (activeMembers ?? [])
+    .filter((m) => !answered.has(m.id))
+    .map((m) => ({ id: m.id, name: m.full_name, nickname: m.nickname }));
+  const closed = event.cancelled || (event.starts_at ? new Date(event.starts_at) < new Date() : false);
 
   return (
     <>
@@ -64,6 +74,16 @@ export default async function EventDetailPage({ params }: PageProps) {
               ) : null}
             </div>
           </Card>
+
+          <MeetingAttendance
+            eventId={event.id}
+            currentUserId={profile.id}
+            currentUserName={profile.full_name}
+            currentUserNickname={profile.nickname}
+            attendees={attendees}
+            pending={pending}
+            closed={closed}
+          />
 
           {/* Agenda */}
           {event.agenda ? (
