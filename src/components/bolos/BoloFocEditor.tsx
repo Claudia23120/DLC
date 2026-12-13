@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { FocSheet } from "@/components/bolos/FocSheet";
 import { SheetPrintButton } from "@/components/bolos/SheetPrintButton";
 import { t } from "@/i18n/t";
@@ -29,7 +30,22 @@ interface Props {
 export function BoloFocEditor({ eventId, defaultTitle, memberNames, diableNames }: Props) {
   const [open, setOpen] = useState(false);
   const previewRef = useRef<HTMLDivElement>(null);
+  const [mounted, setMounted] = useState(false);
   const { config, set, reset } = useFocConfig(eventId, defaultTitle, diableNames);
+
+  useEffect(() => {
+    setMounted(true);
+    return () => { delete document.documentElement.dataset.print; };
+  }, []);
+
+  // Print a copy of the sheet rendered straight under <body> so the rest of the
+  // app doesn't take up (blank) pages.
+  function print() {
+    const root = document.documentElement;
+    root.dataset.print = "foc";
+    window.addEventListener("afterprint", () => { delete root.dataset.print; }, { once: true });
+    window.print();
+  }
 
   function resetSheet() {
     if (!confirm(t.foc.clearConfirm)) return;
@@ -126,7 +142,7 @@ export function BoloFocEditor({ eventId, defaultTitle, memberNames, diableNames 
             <SheetPrintButton
               getElement={() => previewRef.current?.querySelector<HTMLElement>(".foc-sheet") ?? null}
               filename={`${config.title || t.foc.defaultTitle}.pdf`}
-              onPrint={() => window.print()}
+              onPrint={print}
             />
             <button
               type="button"
@@ -145,6 +161,14 @@ export function BoloFocEditor({ eventId, defaultTitle, memberNames, diableNames 
           </div>
         </Stack>
       ) : null}
+      {mounted
+        ? createPortal(
+            <div className="foc-print-root">
+              <FocSheet config={config} memberNames={memberNames} />
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }
