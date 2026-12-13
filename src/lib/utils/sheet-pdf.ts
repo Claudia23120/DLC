@@ -14,13 +14,29 @@ export function isStandalonePwa(): boolean {
 /** Render an element to a multi-page A4 PDF (the libraries load on demand). */
 export async function sheetToPdf(el: HTMLElement): Promise<Blob> {
   const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import("html2canvas"), import("jspdf")]);
-  // Capture the whole sheet, not just the scrollable part of wide tables.
+  // Lay the sheet out at a fixed A4-like width, whatever the phone's width is,
+  // so text isn't blown up. Safe places to cut between pages are collected from
+  // the laid-out clone (bottoms of rows / blocks, in CSS px).
+  const SHEET_W = 794;
+  const SCALE = 2;
+  const breaks: number[] = [];
   const canvas = await html2canvas(el, {
-    scale: 2,
+    scale: SCALE,
     backgroundColor: "#ffffff",
     useCORS: true,
-    windowWidth: Math.max(el.scrollWidth, el.clientWidth),
+    windowWidth: SHEET_W,
+    onclone: (_doc, cloned) => {
+      cloned.style.width = `${SHEET_W}px`;
+      cloned.style.maxWidth = "none";
+      cloned.style.margin = "0";
+      cloned.style.boxSizing = "border-box";
+      const top = cloned.getBoundingClientRect().top;
+      cloned.querySelectorAll("tr, li, h1, h2, h3, h4, section, [class*='block']").forEach((n) => {
+        breaks.push(Math.round((n.getBoundingClientRect().bottom - top) * SCALE));
+      });
+    },
   });
+  breaks.sort((x, y) => x - y);
 
   const pdf = new jsPDF({ unit: "mm", format: "a4" });
   const margin = 10;
@@ -28,14 +44,21 @@ export async function sheetToPdf(el: HTMLElement): Promise<Blob> {
   const usableH = pdf.internal.pageSize.getHeight() - margin * 2;
   const sliceH = Math.floor((usableH * canvas.width) / imgW); // canvas px per page
 
-  for (let y = 0, page = 0; y < canvas.height; y += sliceH, page++) {
-    const h = Math.min(sliceH, canvas.height - y);
+  for (let y = 0, page = 0; y < canvas.height; page++) {
+    let end = Math.min(y + sliceH, canvas.height);
+    if (end < canvas.height) {
+      // Cut at the last row boundary that still fits on this page (if any).
+      const fit = breaks.filter((b) => b > y + sliceH * 0.4 && b <= end).pop();
+      if (fit) end = fit;
+    }
+    const h = end - y;
     const slice = document.createElement("canvas");
     slice.width = canvas.width;
     slice.height = h;
     slice.getContext("2d")?.drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h);
     if (page > 0) pdf.addPage();
     pdf.addImage(slice.toDataURL("image/jpeg", 0.92), "JPEG", margin, margin, imgW, (h * imgW) / canvas.width);
+    y = end;
   }
   return pdf.output("blob");
 }
