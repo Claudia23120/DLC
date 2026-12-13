@@ -30,6 +30,11 @@ export async function sheetToPdf(el: HTMLElement): Promise<Blob> {
       cloned.style.maxWidth = "none";
       cloned.style.margin = "0";
       cloned.style.boxSizing = "border-box";
+      // html2canvas draws text lower than the browser does when line-height is
+      // "normal" (worse in Safari); fixed line heights keep it centred in cells.
+      cloned.querySelectorAll<HTMLElement>("*").forEach((n) => {
+        n.style.lineHeight = "1.25";
+      });
       const top = cloned.getBoundingClientRect().top;
       cloned.querySelectorAll("tr, li, h1, h2, h3, h4, section, [class*='block']").forEach((n) => {
         breaks.push(Math.round((n.getBoundingClientRect().bottom - top) * SCALE));
