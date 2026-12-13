@@ -13,34 +13,38 @@ export function isStandalonePwa(): boolean {
 
 /** Render an element to a multi-page A4 PDF (the libraries load on demand). */
 export async function sheetToPdf(el: HTMLElement): Promise<Blob> {
-  const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import("html2canvas"), import("jspdf")]);
-  // Lay the sheet out at a fixed A4-like width, whatever the phone's width is,
-  // so text isn't blown up. Safe places to cut between pages are collected from
-  // the laid-out clone (bottoms of rows / blocks, in CSS px).
+  const [{ toCanvas }, { jsPDF }] = await Promise.all([import("html-to-image"), import("jspdf")]);
+  // Lay a copy of the sheet out off-screen at a fixed width, whatever the phone's
+  // width is, so text isn't blown up. The browser itself lays it out and
+  // (html-to-image uses an SVG foreignObject) draws it, so text stays centred in
+  // cells. Safe places to cut between pages are read from that layout.
   const SHEET_W = 620; // narrower than A4 (794px) so text prints larger and fills the page
   const SCALE = 2;
-  const breaks: number[] = [];
-  const canvas = await html2canvas(el, {
-    scale: SCALE,
-    backgroundColor: "#ffffff",
-    useCORS: true,
-    windowWidth: SHEET_W,
-    onclone: (_doc, cloned) => {
-      cloned.style.width = `${SHEET_W}px`;
-      cloned.style.maxWidth = "none";
-      cloned.style.margin = "0";
-      cloned.style.boxSizing = "border-box";
-      // html2canvas draws text lower than the browser does when line-height is
-      // "normal" (worse in Safari); fixed line heights keep it centred in cells.
-      cloned.querySelectorAll<HTMLElement>("*").forEach((n) => {
-        n.style.lineHeight = "1.25";
-      });
-      const top = cloned.getBoundingClientRect().top;
-      cloned.querySelectorAll("tr, li, h1, h2, h3, h4, section, [class*='block']").forEach((n) => {
-        breaks.push(Math.round((n.getBoundingClientRect().bottom - top) * SCALE));
-      });
-    },
+  const clone = el.cloneNode(true) as HTMLElement;
+  Object.assign(clone.style, {
+    position: "fixed",
+    left: "-10000px",
+    top: "0",
+    width: `${SHEET_W}px`,
+    maxWidth: "none",
+    margin: "0",
+    boxSizing: "border-box",
+    display: "block",
   });
+  document.body.appendChild(clone);
+  const breaks: number[] = [];
+  let canvas: HTMLCanvasElement;
+  try {
+    const top = clone.getBoundingClientRect().top;
+    clone.querySelectorAll("tr, li, h1, h2, h3, h4, section, [class*='block']").forEach((n) => {
+      breaks.push(Math.round((n.getBoundingClientRect().bottom - top) * SCALE));
+    });
+    const opts = { pixelRatio: SCALE, backgroundColor: "#ffffff", width: SHEET_W, height: clone.scrollHeight };
+    await toCanvas(clone, opts); // Safari draws fonts/images blank on the first pass
+    canvas = await toCanvas(clone, opts);
+  } finally {
+    clone.remove();
+  }
   breaks.sort((x, y) => x - y);
 
   const pdf = new jsPDF({ unit: "mm", format: "a4" });
