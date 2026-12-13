@@ -18,6 +18,8 @@ interface Props {
   defaultTitle: string;
   /** All member names, for the pick-a-member datalist (free text still allowed). */
   memberNames: string[];
+  /** People who signed up (not "no"): the only names suggested in the dropdowns. */
+  signupNames: string[];
   /** Names signed up as diable — pre-filled into Cremadors on a fresh sheet. */
   diableNames: string[];
 }
@@ -27,7 +29,7 @@ interface Props {
  * database — only mirrored to this browser's localStorage so a reload doesn't
  * lose work. Output is print / PDF via the browser.
  */
-export function BoloFocEditor({ eventId, defaultTitle, memberNames, diableNames }: Props) {
+export function BoloFocEditor({ eventId, defaultTitle, memberNames, signupNames, diableNames }: Props) {
   const [open, setOpen] = useState(false);
   const previewRef = useRef<HTMLDivElement>(null);
   const [mounted, setMounted] = useState(false);
@@ -85,14 +87,14 @@ export function BoloFocEditor({ eventId, defaultTitle, memberNames, diableNames 
             <Block label={t.foc.llucifer}>
               <AssignInput
                 value={config.llucifer}
-                options={memberNames.filter((n) => n !== config.diablessa)}
+                options={signupNames.filter((n) => n !== config.diablessa)}
                 onChange={(v) => set({ llucifer: v })}
               />
             </Block>
             <Block label={t.foc.diablessa}>
               <AssignInput
                 value={config.diablessa}
-                options={memberNames.filter((n) => n !== config.llucifer)}
+                options={signupNames.filter((n) => n !== config.llucifer)}
                 onChange={(v) => set({ diablessa: v })}
               />
             </Block>
@@ -102,7 +104,7 @@ export function BoloFocEditor({ eventId, defaultTitle, memberNames, diableNames 
           <Block label={t.foc.cremadors}>
             <StringList
               items={config.cremadors}
-              memberNames={memberNames}
+              memberNames={signupNames}
               onChange={(cremadors) => set({ cremadors })}
               addLabel={t.foc.addCremador}
             />
@@ -113,7 +115,7 @@ export function BoloFocEditor({ eventId, defaultTitle, memberNames, diableNames 
             <TramsTasksEditor
               trams={config.trams}
               tasks={config.tasks}
-              memberNames={memberNames}
+              memberNames={signupNames}
               onTrams={(trams) => set({ trams })}
               onTasks={(tasks) => set({ tasks })}
             />
@@ -123,7 +125,7 @@ export function BoloFocEditor({ eventId, defaultTitle, memberNames, diableNames 
           <Block label={t.foc.encesses}>
             <EncessesEditor
               encesses={config.encesses}
-              memberNames={memberNames}
+              memberNames={signupNames}
               onChange={(encesses) => set({ encesses })}
             />
           </Block>
@@ -132,7 +134,7 @@ export function BoloFocEditor({ eventId, defaultTitle, memberNames, diableNames 
           <Block label={t.foc.responsablesMaterial}>
             <StringList
               items={config.responsablesMaterial}
-              memberNames={memberNames}
+              memberNames={signupNames}
               onChange={(responsablesMaterial) => set({ responsablesMaterial })}
               addLabel={t.foc.addResponsable}
             />

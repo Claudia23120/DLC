@@ -144,6 +144,7 @@ export default async function BoloDetailPage({ params }: PageProps) {
                     eventId={event.id}
                     defaultTitle={event.title}
                     memberNames={allMembers.map((m) => m.full_name)}
+                    signupNames={[...new Set(signups.filter((s) => s.response !== "no").map((s) => s.full_name))]}
                     diableNames={signups.filter((s) => s.response === "diable").map((s) => s.full_name)}
                   />
                   <BoloSuitsEditor eventId={event.id} signups={signups} defaultTitle={event.title} />
