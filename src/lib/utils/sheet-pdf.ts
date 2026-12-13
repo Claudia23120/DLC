@@ -17,7 +17,7 @@ export async function sheetToPdf(el: HTMLElement): Promise<Blob> {
   // Lay the sheet out at a fixed A4-like width, whatever the phone's width is,
   // so text isn't blown up. Safe places to cut between pages are collected from
   // the laid-out clone (bottoms of rows / blocks, in CSS px).
-  const SHEET_W = 794;
+  const SHEET_W = 620; // narrower than A4 (794px) so text prints larger and fills the page
   const SCALE = 2;
   const breaks: number[] = [];
   const canvas = await html2canvas(el, {
