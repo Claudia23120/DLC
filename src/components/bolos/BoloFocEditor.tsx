@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { FocSheet } from "@/components/bolos/FocSheet";
+import { SheetPrintButton } from "@/components/bolos/SheetPrintButton";
 import { t } from "@/i18n/t";
 import { FocBlock as Block } from "./foc/FocBlock";
 import { AssignInput } from "./foc/AssignInput";
@@ -16,6 +18,8 @@ interface Props {
   defaultTitle: string;
   /** All member names, for the pick-a-member datalist (free text still allowed). */
   memberNames: string[];
+  /** People who signed up (not "no"): the only names suggested in the dropdowns. */
+  signupNames: string[];
   /** Names signed up as diable — pre-filled into Cremadors on a fresh sheet. */
   diableNames: string[];
 }
@@ -25,9 +29,25 @@ interface Props {
  * database — only mirrored to this browser's localStorage so a reload doesn't
  * lose work. Output is print / PDF via the browser.
  */
-export function BoloFocEditor({ eventId, defaultTitle, memberNames, diableNames }: Props) {
+export function BoloFocEditor({ eventId, defaultTitle, memberNames, signupNames, diableNames }: Props) {
   const [open, setOpen] = useState(false);
+  const previewRef = useRef<HTMLDivElement>(null);
+  const [mounted, setMounted] = useState(false);
   const { config, set, reset } = useFocConfig(eventId, defaultTitle, diableNames);
+
+  useEffect(() => {
+    setMounted(true);
+    return () => { delete document.documentElement.dataset.print; };
+  }, []);
+
+  // Print a copy of the sheet rendered straight under <body> so the rest of the
+  // app doesn't take up (blank) pages.
+  function print() {
+    const root = document.documentElement;
+    root.dataset.print = "foc";
+    window.addEventListener("afterprint", () => { delete root.dataset.print; }, { once: true });
+    window.print();
+  }
 
   function resetSheet() {
     if (!confirm(t.foc.clearConfirm)) return;
@@ -67,14 +87,14 @@ export function BoloFocEditor({ eventId, defaultTitle, memberNames, diableNames 
             <Block label={t.foc.llucifer}>
               <AssignInput
                 value={config.llucifer}
-                options={memberNames.filter((n) => n !== config.diablessa)}
+                options={signupNames.filter((n) => n !== config.diablessa)}
                 onChange={(v) => set({ llucifer: v })}
               />
             </Block>
             <Block label={t.foc.diablessa}>
               <AssignInput
                 value={config.diablessa}
-                options={memberNames.filter((n) => n !== config.llucifer)}
+                options={signupNames.filter((n) => n !== config.llucifer)}
                 onChange={(v) => set({ diablessa: v })}
               />
             </Block>
@@ -84,7 +104,7 @@ export function BoloFocEditor({ eventId, defaultTitle, memberNames, diableNames 
           <Block label={t.foc.cremadors}>
             <StringList
               items={config.cremadors}
-              memberNames={memberNames}
+              memberNames={signupNames}
               onChange={(cremadors) => set({ cremadors })}
               addLabel={t.foc.addCremador}
             />
@@ -95,7 +115,7 @@ export function BoloFocEditor({ eventId, defaultTitle, memberNames, diableNames 
             <TramsTasksEditor
               trams={config.trams}
               tasks={config.tasks}
-              memberNames={memberNames}
+              memberNames={signupNames}
               onTrams={(trams) => set({ trams })}
               onTasks={(tasks) => set({ tasks })}
             />
@@ -105,7 +125,7 @@ export function BoloFocEditor({ eventId, defaultTitle, memberNames, diableNames 
           <Block label={t.foc.encesses}>
             <EncessesEditor
               encesses={config.encesses}
-              memberNames={memberNames}
+              memberNames={signupNames}
               onChange={(encesses) => set({ encesses })}
             />
           </Block>
@@ -114,21 +134,18 @@ export function BoloFocEditor({ eventId, defaultTitle, memberNames, diableNames 
           <Block label={t.foc.responsablesMaterial}>
             <StringList
               items={config.responsablesMaterial}
-              memberNames={memberNames}
+              memberNames={signupNames}
               onChange={(responsablesMaterial) => set({ responsablesMaterial })}
               addLabel={t.foc.addResponsable}
             />
           </Block>
 
           <Row gap={10}>
-            <button
-              type="button"
-              className="btn btn-primary"
-              style={{ height: 44, flex: 1 }}
-              onClick={() => window.print()}
-            >
-              {t.foc.print}
-            </button>
+            <SheetPrintButton
+              getElement={() => previewRef.current?.querySelector<HTMLElement>(".foc-sheet") ?? null}
+              filename={`${config.title || t.foc.defaultTitle}.pdf`}
+              onPrint={print}
+            />
             <button
               type="button"
               className="btn btn-ghost"
@@ -140,12 +157,20 @@ export function BoloFocEditor({ eventId, defaultTitle, memberNames, diableNames 
           </Row>
 
           {/* Live preview — this is what gets printed. */}
-          <div>
+          <div ref={previewRef}>
             <h4 style={{ fontSize: 14, margin: "4px 0 8px", opacity: 0.7 }}>{t.foc.preview}</h4>
             <FocSheet config={config} memberNames={memberNames} />
           </div>
         </Stack>
       ) : null}
+      {mounted
+        ? createPortal(
+            <div className="foc-print-root">
+              <FocSheet config={config} memberNames={memberNames} />
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }

@@ -62,7 +62,7 @@ export function TramsTasksEditor({
       </Stack>
 
       {/* Tasks. Phones: one card per task. ≥640px: label | tram1 | tram2 | … | ✕ (see .foc-task in globals.css) */}
-      <div style={{ border: "1px solid rgba(32,30,29,.12)", borderRadius: 12, overflow: "hidden" }}>
+      <div style={{ border: "1px solid rgba(32,30,29,.12)", borderRadius: 12, overflow: "visible" }}>
         {trams.length > 0 && (
           <div className="foc-task-head">
             <div style={{ width: 120, flex: "none", padding: "6px 10px", fontSize: 11, opacity: 0.5 }}>

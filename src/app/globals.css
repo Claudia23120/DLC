@@ -853,18 +853,19 @@ img { display: block; max-width: 100%; }
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
 }
+.foc-print-root { display: none; }
 @media print {
-  body * { visibility: hidden; }
-  .foc-sheet, .foc-sheet * { visibility: visible; }
-  .foc-sheet {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
+  /* The preview copy stays out of the printout; the portal copy is printed. */
+  .foc-sheet { display: none; }
+  html[data-print="foc"] body > *:not(.foc-print-root) { display: none !important; }
+  html[data-print="foc"] .foc-print-root { display: block; }
+  html[data-print="foc"] .foc-print-root .foc-sheet {
+    display: block;
     border: none;
     border-radius: 0;
     padding: 0;
   }
+  html[data-print="foc"] .foc-print-root tr { break-inside: avoid; }
 }
 
 /* — Suits sheet printing — the sheet is also rendered in a portal straight under
@@ -875,9 +876,6 @@ img { display: block; max-width: 100%; }
 @media print {
   .suits-sheet { display: none; }
   html[data-print="suits"] body > *:not(.suits-print-root) { display: none !important; }
-  /* The fire-sheet rules above hide everything under <body> with visibility; undo that for this sheet. */
-  html[data-print="suits"] .suits-print-root,
-  html[data-print="suits"] .suits-print-root * { visibility: visible; }
   html[data-print="suits"] .suits-print-root { display: block; }
   html[data-print="suits"] .suits-print-root .suits-sheet {
     display: block;
