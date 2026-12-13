@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { FocSheet } from "@/components/bolos/FocSheet";
+import { SheetPrintButton } from "@/components/bolos/SheetPrintButton";
 import { t } from "@/i18n/t";
 import { FocBlock as Block } from "./foc/FocBlock";
 import { AssignInput } from "./foc/AssignInput";
@@ -27,6 +28,7 @@ interface Props {
  */
 export function BoloFocEditor({ eventId, defaultTitle, memberNames, diableNames }: Props) {
   const [open, setOpen] = useState(false);
+  const previewRef = useRef<HTMLDivElement>(null);
   const { config, set, reset } = useFocConfig(eventId, defaultTitle, diableNames);
 
   function resetSheet() {
@@ -121,14 +123,11 @@ export function BoloFocEditor({ eventId, defaultTitle, memberNames, diableNames 
           </Block>
 
           <Row gap={10}>
-            <button
-              type="button"
-              className="btn btn-primary"
-              style={{ height: 44, flex: 1 }}
-              onClick={() => window.print()}
-            >
-              {t.foc.print}
-            </button>
+            <SheetPrintButton
+              getElement={() => previewRef.current?.querySelector<HTMLElement>(".foc-sheet") ?? null}
+              filename={`${config.title || t.foc.defaultTitle}.pdf`}
+              onPrint={() => window.print()}
+            />
             <button
               type="button"
               className="btn btn-ghost"
@@ -140,7 +139,7 @@ export function BoloFocEditor({ eventId, defaultTitle, memberNames, diableNames 
           </Row>
 
           {/* Live preview — this is what gets printed. */}
-          <div>
+          <div ref={previewRef}>
             <h4 style={{ fontSize: 14, margin: "4px 0 8px", opacity: 0.7 }}>{t.foc.preview}</h4>
             <FocSheet config={config} memberNames={memberNames} />
           </div>

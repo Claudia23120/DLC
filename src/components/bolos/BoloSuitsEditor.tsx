@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { SuitsSheet } from "@/components/bolos/SuitsSheet";
+import { SheetPrintButton } from "@/components/bolos/SheetPrintButton";
 import { applyEdits, OWN_SUIT, SIZE_ORDER, suitRows, type SuitEdit, type SuitRole, type SuitRow } from "@/lib/domain/suits";
 import { Row, Stack } from "@/components/ui/Layout";
 import { t } from "@/i18n/t";
@@ -48,6 +49,7 @@ export function BoloSuitsEditor({
   const [saved, setSaved] = useState<Saved>(EMPTY);
   const [loaded, setLoaded] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const previewRef = useRef<HTMLDivElement>(null);
 
   // localStorage is only readable on the client, after hydration.
   useEffect(() => {
@@ -166,11 +168,15 @@ export function BoloSuitsEditor({
             </button>
           </Row>
 
-          <button type="button" className="btn btn-primary" style={{ height: 44 }} onClick={print}>
-            {t.suits.print}
-          </button>
+          <Row gap={10}>
+            <SheetPrintButton
+              getElement={() => previewRef.current?.querySelector<HTMLElement>(".suits-sheet") ?? null}
+              filename={`${sheetTitle}.pdf`}
+              onPrint={print}
+            />
+          </Row>
 
-          <div>
+          <div ref={previewRef}>
             <h4 style={{ fontSize: 14, margin: "4px 0 8px", opacity: 0.7 }}>{t.suits.preview}</h4>
             <SuitsSheet title={sheetTitle} rows={sheetRows} />
           </div>
