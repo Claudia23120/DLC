@@ -244,3 +244,30 @@ export async function createEvent(supabase: DB, input: CreateEventInput): Promis
 
   return data;
 }
+
+export interface MeetingAttendee {
+  member_id: string;
+  response: "yes" | "no";
+  full_name: string;
+  nickname: string | null;
+}
+
+/** Everyone who has answered a meeting ("reunió"), with their names. */
+export async function getMeetingAttendance(supabase: DB, eventId: string): Promise<MeetingAttendee[]> {
+  const { data } = await supabase
+    .from("meeting_attendance")
+    .select("member_id, response, profiles!inner(full_name, nickname)")
+    .eq("event_id", eventId);
+
+  return (data ?? [])
+    .map((row) => {
+      const p = row.profiles as unknown as { full_name: string; nickname: string | null };
+      return {
+        member_id: row.member_id,
+        response: row.response as "yes" | "no",
+        full_name: p.full_name,
+        nickname: p.nickname,
+      };
+    })
+    .sort((a, b) => a.full_name.localeCompare(b.full_name, "ca"));
+}
