@@ -21,17 +21,21 @@ export async function sheetToPdf(el: HTMLElement): Promise<Blob> {
   const SHEET_W = 620; // narrower than A4 (794px) so text prints larger and fills the page
   const SCALE = 2;
   const clone = el.cloneNode(true) as HTMLElement;
+  // The off-screen offset goes on a wrapper: html-to-image copies the node's own
+  // computed styles into the image, so an offset on the node itself draws it
+  // outside the picture (blank PDF).
+  const holder = document.createElement("div");
+  Object.assign(holder.style, { position: "fixed", left: "-10000px", top: "0", width: `${SHEET_W}px`, pointerEvents: "none" });
   Object.assign(clone.style, {
-    position: "fixed",
-    left: "-10000px",
-    top: "0",
+    position: "static",
     width: `${SHEET_W}px`,
     maxWidth: "none",
     margin: "0",
     boxSizing: "border-box",
     display: "block",
   });
-  document.body.appendChild(clone);
+  holder.appendChild(clone);
+  document.body.appendChild(holder);
   const breaks: number[] = [];
   let canvas: HTMLCanvasElement;
   try {
@@ -39,11 +43,11 @@ export async function sheetToPdf(el: HTMLElement): Promise<Blob> {
     clone.querySelectorAll("tr, li, h1, h2, h3, h4, section, [class*='block']").forEach((n) => {
       breaks.push(Math.round((n.getBoundingClientRect().bottom - top) * SCALE));
     });
-    const opts = { pixelRatio: SCALE, backgroundColor: "#ffffff", width: SHEET_W, height: clone.scrollHeight };
+    const opts = { pixelRatio: SCALE, backgroundColor: "#ffffff", width: SHEET_W, height: clone.scrollHeight, skipFonts: true };
     await toCanvas(clone, opts); // Safari draws fonts/images blank on the first pass
     canvas = await toCanvas(clone, opts);
   } finally {
-    clone.remove();
+    holder.remove();
   }
   breaks.sort((x, y) => x - y);
 
