@@ -74,6 +74,7 @@ export default async function MemberPage({ params, searchParams }: PageProps) {
     facts.push({ label: t.profile.birthDate, value: formatDate(member.birth_date, { day: "numeric", month: "long" }) });
   }
   if (canSeePrivate) {
+    facts.push({ label: t.profile.nif, value: privateData?.nif ?? "—" });
     facts.push({ label: t.profile.emergencyContact, value: privateData?.emergency_contact ?? "—" });
   }
   facts.push({ label: t.profile.medicalNotes, value: member.medical_notes ?? "—" });
