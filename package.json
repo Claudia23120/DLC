@@ -13,6 +13,8 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@fontsource/anton": "^5.3.1",
+    "@fontsource/figtree": "^5.3.1",
     "@supabase/ssr": "0.5.2",
     "@supabase/supabase-js": "2.45.4",
     "@tiptap/extension-color": "^2.11.5",

@@ -1,20 +1,25 @@
 import type { Metadata, Viewport } from "next";
-import { Anton, Figtree } from "next/font/google";
+import localFont from "next/font/local";
 import { ca } from "@/i18n/ca";
 import "./globals.css";
 
+// Fonts are self-hosted (@fontsource) instead of next/font/google: the Google
+// loader fetches CSS at build time and crashed the Vercel build.
 // Display heading font (uppercase, condensed) — matches the prototype's Anton.
-const anton = Anton({
+const anton = localFont({
+  src: "../../node_modules/@fontsource/anton/files/anton-latin-400-normal.woff2",
   weight: "400",
-  subsets: ["latin"],
   variable: "--font-anton",
   display: "swap",
 });
 
 // Body font.
-const figtree = Figtree({
-  weight: ["400", "600", "700"],
-  subsets: ["latin"],
+const figtree = localFont({
+  src: [
+    { path: "../../node_modules/@fontsource/figtree/files/figtree-latin-400-normal.woff2", weight: "400" },
+    { path: "../../node_modules/@fontsource/figtree/files/figtree-latin-600-normal.woff2", weight: "600" },
+    { path: "../../node_modules/@fontsource/figtree/files/figtree-latin-700-normal.woff2", weight: "700" },
+  ],
   variable: "--font-figtree",
   display: "swap",
 });
