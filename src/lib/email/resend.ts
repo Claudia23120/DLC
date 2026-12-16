@@ -36,19 +36,16 @@ export async function sendEmail({ to, subject, html, text }: SendEmailInput): Pr
   const resend = new Resend(apiKey);
   const replyTo = process.env.EMAIL_REPLY_TO;
 
-  // Fan out in batches; recipients go in BCC so members don't see each other.
-  const BATCH = 50;
+  // One email per recipient (Resend batch API, max 100 per call): nobody sees
+  // anybody else's address, and the sender address never has to be a mailbox.
+  // Resend allows 2 requests per second, hence the pause between batches.
+  const BATCH = 100;
   for (let i = 0; i < to.length; i += BATCH) {
+    if (i > 0) await new Promise((resolve) => setTimeout(resolve, 600));
     const batch = to.slice(i, i + BATCH);
-    const { error } = await resend.emails.send({
-      from,
-      to: from, // visible To = the club; real recipients are BCC'd
-      bcc: batch,
-      replyTo,
-      subject,
-      html,
-      text,
-    });
+    const { error } = await resend.batch.send(
+      batch.map((recipient) => ({ from, to: recipient, replyTo, subject, html, text })),
+    );
     if (error) console.error("[email] Resend error:", error);
   }
 }
