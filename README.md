@@ -1,6 +1,6 @@
-# Colla de Diables de les Corts — intranet
+# Diables de les Corts — intranet
 
-Private management intranet for the Colla de Diables de les Corts: **bolos**
+Private management intranet for the Diables de les Corts: **bolos**
 (performances), **reunions** (meetings), **votacions** (polls) and
 **comissions** (yearly working groups), with member profiles, a repertoire of
 songs, fire-sheet (foc) tools and email notifications.

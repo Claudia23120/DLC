@@ -4,7 +4,6 @@ import { useCallback, useMemo, useState } from "react";
 import { usePersistedState } from "@/lib/hooks/usePersistedState";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Input } from "@/components/ui/Input";
-import { Tag } from "@/components/ui/Tag";
 import { Pagination } from "@/components/ui/Pagination";
 import { usePagination } from "@/lib/hooks/usePagination";
 import { EventCard } from "./EventCard";
@@ -17,7 +16,7 @@ import type { EventListItem } from "@/lib/data/events";
 import type { CommissionWithMembers } from "@/lib/data/commissions";
 import type { EventKind } from "@/types/database";
 import type { BirthdayItem } from "./CalendarMonth";
-import { Grid, Row, Stack } from "@/components/ui/Layout";
+import { Stack } from "@/components/ui/Layout";
 
 type View = "llista" | "calendari" | "historic" | "comissions";
 type Filter = "Tot" | "bolo" | "event" | "votacio";
@@ -78,18 +77,6 @@ export function BolosView({
 
   const historyPag = usePagination(history, 15, filter + search);
 
-  // Season summary (admins only).
-  const stats = useMemo(() => {
-    const bolos = events.filter((e) => e.kind === "bolo");
-    const pendingBolos = bolos.filter((e) => !isPast(e.starts_at) && !e.myResponse).length;
-    const openPolls = events.filter((e) => e.kind === "votacio" && !isPast(e.closes_at)).length;
-    return [
-      { n: String(bolos.length), label: "Bolos en total" },
-      { n: String(pendingBolos), label: "Bolos sense la teva resposta" },
-      { n: String(openPolls), label: "Votacions obertes" },
-    ];
-  }, [events]);
-
   return (
     <Stack gap={14}>
       <SegmentedControl
@@ -108,23 +95,9 @@ export function BolosView({
           <FilterChips chips={filterChips} value={filter} onChange={setFilter} />
 
           {isAdmin ? (
-            <Stack gap={12} style={{ padding: 16, borderRadius: 28, background: "var(--color-accent-900)", color: "#fdece9" }}>
-              <Row gap={8}>
-                <Tag variant="custom" bg="rgba(253,236,233,.14)" color="#fdece9">Junta</Tag>
-                <span style={{ fontSize: 12, opacity: 0.7 }}>{t.bolos.seasonSummary}</span>
-              </Row>
-              <Grid cols={3} gap={10}>
-                {stats.map((s) => (
-                  <div key={s.label} style={{ background: "rgba(253,236,233,.09)", borderRadius: 20, padding: "12px 10px" }}>
-                    <div style={{ fontFamily: "var(--font-heading)", fontSize: 24, lineHeight: 1 }}>{s.n}</div>
-                    <div style={{ fontSize: 10, opacity: 0.7, marginTop: 4, lineHeight: 1.25 }}>{s.label}</div>
-                  </div>
-                ))}
-              </Grid>
-              <button type="button" className="btn btn-primary btn-block" onClick={() => setCreateOpen(true)} style={{ height: 48, background: "var(--color-accent-500)" }}>
-                {t.bolos.create}
-              </button>
-            </Stack>
+            <button type="button" className="btn btn-primary btn-block" onClick={() => setCreateOpen(true)} style={{ height: 48 }}>
+              {t.bolos.create}
+            </button>
           ) : null}
 
           <div className="event-grid">

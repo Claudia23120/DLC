@@ -6,6 +6,8 @@ import { Tag } from "@/components/ui/Tag";
 import { ClockIcon, MapPinIcon } from "@/components/ui/icons";
 import { CommentSection } from "@/components/bolos/CommentSection";
 import { MeetingAttendance } from "@/components/bolos/MeetingAttendance";
+import { BoloAdminSummary } from "@/components/bolos/BoloAdminSummary";
+import { AdminOnly } from "@/components/ui/AdminOnly";
 import { requireProfile } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { getEvent, getComments, getMeetingAttendance } from "@/lib/data/events";
@@ -129,6 +131,12 @@ export default async function EventDetailPage({ params }: PageProps) {
           ) : null}
 
           <CommentSection eventId={event.id} comments={comments} />
+
+          {profile.is_admin ? (
+            <AdminOnly>
+              <BoloAdminSummary eventId={event.id} />
+            </AdminOnly>
+          ) : null}
         </div>
       </PageContainer>
     </>

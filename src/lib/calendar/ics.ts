@@ -33,7 +33,7 @@ export function buildIcs(event: CalendarEvent): string {
   return [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Colla de Diables de les Corts//app//CA",
+    "PRODID:-//Diables de les Corts//app//CA",
     "CALSCALE:GREGORIAN",
     "BEGIN:VEVENT",
     `UID:${event.uid}@diableslescorts.cat`,

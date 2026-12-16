@@ -9,6 +9,7 @@ import { t } from "@/i18n/t";
 import type { BoloResponse, MemberRole } from "@/types/database";
 import type { EventOption } from "@/lib/data/events";
 import { Grid, Row, Stack } from "@/components/ui/Layout";
+import { useMyAttendance } from "./MyAttendance";
 
 interface AttendancePickerProps {
   eventId: string;
@@ -41,11 +42,13 @@ export function AttendancePicker({
       .map(([k]) => k),
   );
   const [, startTransition] = useTransition();
+  const shared = useMyAttendance();
 
   // When no roles defined, show generic Vinc / No vinc.
   const options: BoloResponse[] = allowedRoles.length > 0 ? [...allowedRoles, "no"] : ["si", "no"];
 
   const persist = (next: BoloResponse, nextCar: boolean) => {
+    shared?.setMine({ response: next, car: nextCar, optionIds: selectedIds });
     startTransition(() => { void setBoloAttendance(eventId, next, nextCar); });
   };
 
@@ -71,6 +74,7 @@ export function AttendancePicker({
       next = selectedIds.includes(optionId) ? [] : [optionId];
     }
     setSelectedIds(next);
+    if (response) shared?.setMine({ response, car, optionIds: next });
     startTransition(() => { void setOptionSelections(eventId, next); });
   };
 
@@ -167,11 +171,6 @@ export function AttendancePicker({
                   );
                 })}
               </Row>
-              {selectedIds.length === 0 ? (
-                <p style={{ fontSize: 13, color: "var(--color-muted-text)", marginTop: 8, paddingLeft: 4 }}>
-                  Vinc com a opcio al detall per escollir
-                </p>
-              ) : null}
             </div>
           ) : null}
         </Stack>

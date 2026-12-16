@@ -8,6 +8,7 @@ function signup(over: Partial<Signup> & { member_id: string; full_name: string }
     brings_car: false,
     car_seats: null,
     needs: [],
+    options: [],
     nickname: null,
     sizes: {},
     own_suit_foc: false,

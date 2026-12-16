@@ -2,7 +2,7 @@
   "name": "colla-diables",
   "version": "0.1.0",
   "private": true,
-  "description": "Management intranet for Colla de Diables de Les Corts",
+  "description": "Management intranet for Diables de Les Corts",
   "scripts": {
     "dev": "next dev --turbopack",
     "build": "next build",

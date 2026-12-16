@@ -534,19 +534,24 @@ export const ca = {
 
   // Email notification copy (used by the Resend fan-out).
   emails: {
-    newBoloSubject: (title: string) => `Nou bolo: ${title}`,
-    newMeetingSubject: (title: string) => `Nou event: ${title}`,
-    newPollSubject: (title: string) => `Nova votació: ${title}`,
-    greeting: "Hola,",
-    newBoloBody: "La junta ha publicat un nou bolo. Entra a l'app per apuntar-t'hi.",
+    newBoloSubject: (title: string) => `Nou bolo a la vista: ${title} 🔥`,
+    newMeetingSubject: (title: string) => `Hi ha plans nous: ${title}`,
+    newPollSubject: (title: string) => `Toca votar: ${title}`,
+    greeting: "Ei, diablillo!!",
+    newBoloBody: "Hi ha bolo nou! Fes un cop d'ull als detalls i digue'ns si hi seràs.",
     newMeetingBody:
-      "S'ha creat un nou event. Entra a l'app per confirmar si hi seràs.",
-    newPollBody: "Hi ha una nova votació oberta. Entra a l'app per votar.",
-    remindSubject: (title: string) => `Encara no has respost: ${title}`,
-    remindBody:
-      "Encara no ens has dit si vindràs a aquest bolo. Quan puguis, entra a l'app i apunta-t'hi.",
-    cta: "Obre l'app",
-    footer: "Colla de Diables de les Corts",
+      "Hem penjat un event nou. Entra a la web i digue'ns si hi seràs.",
+    newPollBody: "Tenim una votació oberta. Entra a la web i digues la teva!",
+    remindSubject: (title: string) => `Ens falta la teva resposta: ${title}`,
+    remindBody: {
+      bolo: "Encara no ens has dit si vindràs a aquest bolo. Entra a la web i apunta-t'hi, que així ens organitzem millor!",
+      event: "Encara no ens has confirmat si vindràs. Entra a la web i respon, que ens ajuda molt!",
+      votacio: "Encara no has votat. Entra a la web i digues la teva, que només et portarà un minut!",
+    },
+    when: "Data i hora",
+    where: "Lloc",
+    cta: "Ho miro a la web",
+    footer: "Diables de les Corts",
   },
 } as const;
 

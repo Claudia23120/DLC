@@ -1,4 +1,4 @@
-# Colla de Diables de Les Corts — project commands.
+# Diables de Les Corts — project commands.
 # Everything runs through Docker so nothing needs to be installed locally
 # except Docker itself.
 

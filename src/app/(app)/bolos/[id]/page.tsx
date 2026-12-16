@@ -7,6 +7,7 @@ import { MapPinIcon, ClockIcon, OrganizerIcon } from "@/components/ui/icons";
 import { AddToCalendarButton } from "@/components/bolos/AddToCalendarButton";
 import { AttendancePicker } from "@/components/bolos/AttendancePicker";
 import { BoloResponses } from "@/components/bolos/SignupList";
+import { MyAttendanceProvider } from "@/components/bolos/MyAttendance";
 import { CommentSection } from "@/components/bolos/CommentSection";
 import { BoloAdminSummary } from "@/components/bolos/BoloAdminSummary";
 import { BoloAttendanceAdmin } from "@/components/bolos/BoloAttendanceAdmin";
@@ -15,7 +16,7 @@ import { BoloSuitsEditor } from "@/components/bolos/BoloSuitsEditor";
 import { AdminOnly } from "@/components/ui/AdminOnly";
 import { requireProfile } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
-import { getEvent, getBoloSignups, getComments, getMyBoloResponse, getEventOptions, getMyOptionResponses } from "@/lib/data/events";
+import { getEvent, getBoloSignups, toSignupProfile, getComments, getMyBoloResponse, getEventOptions, getMyOptionResponses } from "@/lib/data/events";
 import { listMembers } from "@/lib/data/members";
 import { eventDetailHref, KIND_META } from "@/lib/domain/events";
 import { googleCalendarUrl } from "@/lib/calendar/ics";
@@ -52,7 +53,6 @@ export default async function BoloDetailPage({ params }: PageProps) {
   const pending = (activeMembers ?? [])
     .filter((m) => !respondedIds.has(m.id))
     .map((m) => ({ id: m.id, name: m.full_name, nickname: m.nickname }));
-  const hasRoles = event.allowed_roles.length > 0;
   const hasDiables = event.allowed_roles.includes("diable");
 
   const icsHref = `/api/events/${event.id}/ics`;
@@ -69,6 +69,7 @@ export default async function BoloDetailPage({ params }: PageProps) {
         userName={profile.full_name}
       />
       <PageContainer>
+        <MyAttendanceProvider>
         <Stack gap={20}>
           {/* Info card */}
           <Card style={{ padding: 18, gap: 10 }}>
@@ -124,7 +125,14 @@ export default async function BoloDetailPage({ params }: PageProps) {
             </div>
           ) : null}
 
-          <BoloResponses signups={signups} pending={pending} hasRoles={hasRoles} askCars={event.ask_cars} />
+          <BoloResponses
+            signups={signups}
+            pending={pending}
+            me={{ id: profile.id, ...toSignupProfile(profile) }}
+            eventOptions={eventOptions}
+            allowedRoles={event.allowed_roles}
+            askCars={event.ask_cars}
+          />
 
           <CommentSection eventId={event.id} comments={comments} />
 
@@ -153,6 +161,7 @@ export default async function BoloDetailPage({ params }: PageProps) {
             </AdminOnly>
           ) : null}
         </Stack>
+        </MyAttendanceProvider>
       </PageContainer>
     </>
   );

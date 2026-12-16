@@ -18,6 +18,14 @@ export interface SendEmailInput {
 export async function sendEmail({ to, subject, html, text }: SendEmailInput): Promise<void> {
   if (to.length === 0) return;
 
+  // Test mode: EMAIL_TEST_TO=you@example.com sends everything only to that
+  // address (comma-separated for several), whoever the real recipients are.
+  const testTo = process.env.EMAIL_TEST_TO?.split(",").map((e) => e.trim()).filter(Boolean);
+  if (testTo?.length) {
+    console.info(`[email:test] Redirecting ${to.length} recipient(s) to ${testTo.join(", ")}.`);
+    to = testTo;
+  }
+
   if (!EMAILS_ENABLED) {
     console.info(
       `[email:disabled] Would send "${subject}" to ${to.length} recipient(s). ` +

@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { RESPONSE_META } from "@/lib/domain/events";
-import type { Signup } from "@/lib/data/events";
-import type { BoloResponse } from "@/types/database";
+import type { EventOption, Signup, SignupProfile } from "@/lib/data/events";
+import { useMyAttendance } from "./MyAttendance";
+import type { BoloResponse, MemberRole } from "@/types/database";
 import { t } from "@/i18n/t";
 import { Row } from "@/components/ui/Layout";
 
@@ -24,17 +25,41 @@ const NONE_DOT = "rgba(32,30,29,.18)";
  * resposta" lists the members who haven't answered yet.
  */
 export function BoloResponses({
-  signups,
-  pending,
-  hasRoles,
+  signups: serverSignups,
+  pending: serverPending,
+  me,
+  eventOptions,
+  allowedRoles,
   askCars,
 }: {
   signups: Signup[];
   pending: PendingMember[];
-  hasRoles: boolean;
+  /** The current member, to show their own answer right away. */
+  me: { id: string } & SignupProfile;
+  eventOptions: EventOption[];
+  allowedRoles: MemberRole[];
   askCars: boolean;
 }) {
   const [filter, setFilter] = useState<Filter | null>(null);
+
+  // Overlay the member's own just-picked answer on the server data.
+  const mine = useMyAttendance()?.mine ?? null;
+  const signups: Signup[] = mine
+    ? [
+        ...serverSignups.filter((s) => s.member_id !== me.id),
+        {
+          ...(serverSignups.find((s) => s.member_id === me.id) ?? { car_seats: null, needs: [] }),
+          ...me,
+          member_id: me.id,
+          response: mine.response,
+          brings_car: mine.response !== "no" && mine.car,
+          options: mine.response === "no"
+            ? []
+            : eventOptions.filter((o) => mine.optionIds.includes(o.id)).sort((a, b) => a.position - b.position).map((o) => o.label),
+        },
+      ]
+    : serverSignups;
+  const pending = mine ? serverPending.filter((m) => m.id !== me.id) : serverPending;
 
   const responded = signups.length;
   const total = responded + pending.length;
@@ -42,7 +67,9 @@ export function BoloResponses({
   const attending = signups.filter((s) => s.response !== "no").length;
   const cars = signups.filter((s) => s.brings_car).length;
 
-  const answers: BoloResponse[] = hasRoles ? ["diable", "tabaler", "supporter", "no"] : ["si", "no"];
+  // Only the answers this bolo actually offers, in the usual order.
+  const roleAnswers = (["diable", "tabaler", "supporter"] as const).filter((r) => allowedRoles.includes(r));
+  const answers: BoloResponse[] = roleAnswers.length > 0 ? [...roleAnswers, "no"] : ["si", "no"];
   const pills: { key: Filter; label: string; value: number; dot: string }[] = [
     ...answers.map((r) => ({ key: r as Filter, label: RESPONSE_META[r].label, value: count(r), dot: RESPONSE_META[r].dot })),
     { key: "none", label: t.responses.noResponse, value: pending.length, dot: NONE_DOT },
@@ -160,6 +187,26 @@ export function BoloResponses({
                     <div style={{ fontSize: 11, opacity: 0.5, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                       {subName}
                     </div>
+                  ) : null}
+                  {s.options.length > 0 ? (
+                    <Row gap={4} wrap style={{ marginTop: 4 }}>
+                      {s.options.map((label) => (
+                        <span
+                          key={label}
+                          style={{
+                            fontSize: 10,
+                            fontWeight: 600,
+                            letterSpacing: ".04em",
+                            padding: "1px 8px",
+                            borderRadius: 99,
+                            background: "var(--color-accent-100)",
+                            color: "var(--color-accent-800)",
+                          }}
+                        >
+                          {label}
+                        </span>
+                      ))}
+                    </Row>
                   ) : null}
                 </div>
                 <div style={{ flex: "none", textAlign: "right" }}>

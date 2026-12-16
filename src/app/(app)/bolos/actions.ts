@@ -6,8 +6,9 @@ import { createClient } from "@/lib/supabase/server";
 import { getAdminContext } from "@/lib/auth/session";
 import { createServiceRoleClient } from "@/lib/supabase/admin";
 import { createEvent } from "@/lib/data/events";
-import { notifyNewEvent } from "@/lib/email/notify";
+import { loadEventEmailInfo, notifyNewEvent } from "@/lib/email/notify";
 import { sendEmail } from "@/lib/email/resend";
+import { renderReminderEmail } from "@/lib/email/templates";
 import { madridDateTimeToISO } from "@/lib/utils/dates";
 import { eventDetailHref } from "@/lib/domain/events";
 import { t } from "@/i18n/t";
@@ -25,13 +26,10 @@ export async function setBoloAttendance(
   } = await supabase.auth.getUser();
   if (!user) return;
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("sizes")
-    .eq("id", user.id)
-    .single();
-
-  const { data: ev } = await supabase.from("events").select("cancelled, starts_at").eq("id", eventId).single();
+  const [{ data: profile }, { data: ev }] = await Promise.all([
+    supabase.from("profiles").select("sizes").eq("id", user.id).single(),
+    supabase.from("events").select("cancelled, starts_at").eq("id", eventId).single(),
+  ]);
   if (!ev || ev.cancelled || (ev.starts_at && new Date(ev.starts_at) < new Date())) return;
 
   await supabase.from("bolo_attendance").upsert(
@@ -159,7 +157,7 @@ export async function createEventAction(
   }
 
   if (formData.get("send_email") === "on") {
-    await notifyNewEvent({ kind, title, eventId: newId, creatorEmail: profile.email ?? undefined });
+    await notifyNewEvent({ eventId: newId, creatorEmail: profile.email ?? undefined });
   }
 
   revalidatePath("/bolos");
@@ -256,36 +254,36 @@ export async function deleteEventOption(optionId: string, eventId: string): Prom
   revalidatePath(`/bolos/${eventId}`);
 }
 
-/** Admin: email members who have not yet responded to a bolo. */
+/** Admin: email members who have not yet responded to a bolo, event or poll. */
 export async function remindPending(eventId: string): Promise<void> {
   const ctx = await getAdminContext();
   if (!ctx) return;
-  const { supabase } = ctx;
 
-  const { data: event } = await supabase.from("events").select("title").eq("id", eventId).single();
-  if (!event) return;
+  const info = await loadEventEmailInfo(eventId);
+  if (!info) return;
 
-  // Members with no response yet (service role: read full roster + responses).
+  // Who already answered depends on the kind of event.
+  const answeredTable = {
+    bolo: "bolo_attendance",
+    event: "meeting_attendance",
+    votacio: "poll_votes",
+  } as const;
+
+  // Service role: read the full roster + responses.
   const admin = createServiceRoleClient();
-  const [{ data: members }, { data: responded }] = await Promise.all([
-    admin.from("profiles").select("email").in("member_status", ["active", "active_without_quota"]),
-    admin.from("bolo_attendance").select("member_id, profiles!inner(email)").eq("event_id", eventId),
+  const [{ data: members }, { data: answered }] = await Promise.all([
+    admin.from("profiles").select("id, email").in("member_status", ["active", "active_without_quota"]),
+    admin.from(answeredTable[info.kind]).select("member_id").eq("event_id", eventId),
   ]);
 
-  const respondedEmails = new Set(
-    (responded ?? []).map((r) => (r.profiles as unknown as { email: string }).email),
-  );
+  const answeredIds = new Set((answered ?? []).map((r) => r.member_id));
   const pending = (members ?? [])
+    .filter((m) => !answeredIds.has(m.id))
     .map((m) => m.email)
-    .filter((e): e is string => Boolean(e) && !respondedEmails.has(e));
+    .filter((e): e is string => Boolean(e));
 
-  const siteUrl = process.env.SITE_URL ?? "";
-  await sendEmail({
-    to: pending,
-    subject: t.emails.remindSubject(event.title),
-    html: `<p>${t.emails.greeting}</p><p>${t.emails.remindBody}</p><p><a href="${siteUrl}/bolos/${eventId}">${t.emails.cta}</a></p>`,
-    text: `${t.emails.greeting}\n${t.emails.remindBody}\n${siteUrl}/bolos/${eventId}`,
-  });
+  const { subject, html, text } = renderReminderEmail(info);
+  await sendEmail({ to: pending, subject, html, text });
 
   revalidatePath(`/bolos/${eventId}`);
 }

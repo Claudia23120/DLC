@@ -67,6 +67,8 @@ export interface Signup {
   brings_car: boolean;
   car_seats: number | null;
   needs: string[];
+  /** Labels of the extra options (e.g. "Actor") this member ticked. */
+  options: string[];
   full_name: string;
   nickname: string | null;
   sizes: { pantalo?: string; casaca?: string; tabaler?: string };
@@ -78,37 +80,65 @@ export interface Signup {
 
 /** Everyone who has responded to a bolo, with their profile basics. */
 export async function getBoloSignups(supabase: DB, eventId: string): Promise<Signup[]> {
-  const { data } = await supabase
-    .from("bolo_attendance")
-    .select("member_id, response, brings_car, car_seats, needs, profiles!inner(full_name, nickname, sizes, gear_needs)")
-    .eq("event_id", eventId);
+  const [{ data }, { data: picked }] = await Promise.all([
+    supabase
+      .from("bolo_attendance")
+      .select("member_id, response, brings_car, car_seats, needs, profiles!inner(full_name, nickname, sizes, gear_needs)")
+      .eq("event_id", eventId),
+    supabase
+      .from("bolo_attendance_responses")
+      .select("member_id, value, event_options!inner(label, position)")
+      .eq("event_id", eventId),
+  ]);
 
-  return (data ?? []).map((row) => {
-    const profile = row.profiles as unknown as {
-      full_name: string;
-      nickname: string | null;
-      sizes: Record<string, unknown>;
-      gear_needs: Record<string, unknown> | null;
-    };
-    const gear = profile.gear_needs ?? {};
-    const s = (profile.sizes ?? {}) as Record<string, unknown>;
-    return {
-      member_id: row.member_id,
-      response: row.response as BoloResponse,
-      brings_car: row.brings_car,
-      car_seats: row.car_seats,
-      needs: row.needs ?? [],
-      full_name: profile.full_name,
-      nickname: profile.nickname,
-      sizes: {
-        pantalo: typeof s.pantalo === "string" ? s.pantalo : undefined,
-        casaca: typeof s.casaca === "string" ? s.casaca : undefined,
-        tabaler: typeof s.tabaler === "string" ? s.tabaler : undefined,
+  // Boolean options a member ticked, in the order the options are defined.
+  const optionsByMember = new Map<string, { label: string; position: number }[]>();
+  for (const r of picked ?? []) {
+    if (r.value !== "true") continue;
+    const opt = r.event_options as unknown as { label: string; position: number };
+    optionsByMember.set(r.member_id, [...(optionsByMember.get(r.member_id) ?? []), opt]);
+  }
+
+  return (data ?? []).map((row) => ({
+    member_id: row.member_id,
+    response: row.response as BoloResponse,
+    brings_car: row.brings_car,
+    car_seats: row.car_seats,
+    needs: row.needs ?? [],
+    options: (optionsByMember.get(row.member_id) ?? []).sort((a, b) => a.position - b.position).map((o) => o.label),
+    ...toSignupProfile(
+      row.profiles as unknown as {
+        full_name: string;
+        nickname: string | null;
+        sizes: Record<string, unknown>;
+        gear_needs: Record<string, unknown> | null;
       },
-      own_suit_foc: s.own_suit_foc === true,
-      gear: { guants: gear.guants === true, ulleres: gear.ulleres === true },
-    };
-  });
+    ),
+  }));
+}
+
+/** The profile-derived part of a Signup (name, sizes, gear). */
+export type SignupProfile = Pick<Signup, "full_name" | "nickname" | "sizes" | "own_suit_foc" | "gear">;
+
+export function toSignupProfile(profile: {
+  full_name: string;
+  nickname: string | null;
+  sizes: Record<string, unknown> | null;
+  gear_needs: Record<string, unknown> | null;
+}): SignupProfile {
+  const gear = profile.gear_needs ?? {};
+  const s = profile.sizes ?? {};
+  return {
+    full_name: profile.full_name,
+    nickname: profile.nickname,
+    sizes: {
+      pantalo: typeof s.pantalo === "string" ? s.pantalo : undefined,
+      casaca: typeof s.casaca === "string" ? s.casaca : undefined,
+      tabaler: typeof s.tabaler === "string" ? s.tabaler : undefined,
+    },
+    own_suit_foc: s.own_suit_foc === true,
+    gear: { guants: gear.guants === true, ulleres: gear.ulleres === true },
+  };
 }
 
 /** The current member's response to a bolo, or null. */
